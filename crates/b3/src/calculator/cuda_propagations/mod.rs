@@ -50,7 +50,8 @@ pub struct CudaPropagationsCalculator {
 	likelihoods_host: Box<[f64]>,
 
 	/// Children of internal nodes updated in current proposal
-	children: CudaSlice<[u32; 2]>,
+	children: Vec<[u32; 2]>,
+	children_device: CudaSlice<[u32; 2]>,
 
 	transitions_host: Box<[f64]>,
 	/// Transitions for each edge from `edges`
@@ -61,7 +62,8 @@ pub struct CudaPropagationsCalculator {
 	/// Nodes updated in the current proposal
 	///
 	/// The length is `num_updated_nodes`.
-	nodes: CudaSlice<u32>,
+	nodes: Vec<u32>,
+	nodes_device: CudaSlice<u32>,
 
 	scales: CudaSlice<u8>,
 	scale_sums: CudaSlice<u32>,
@@ -82,31 +84,36 @@ impl Calculator<f64> for CudaPropagationsCalculator {
 		let frequencies =
 			*transitions.frequencies().as_array::<4>().unwrap();
 
-		let (nodes, children, leaves_end) = tree.propagation_lists();
+		let leaves_end = tree
+			.propagation_lists(&mut self.nodes, &mut self.children);
+
 		transitions.write_matrices(
-			&nodes[..nodes.len() - 1],
+			&self.nodes[..self.nodes.len() - 1],
 			&mut self.transitions_host,
 		);
 
-		let root_children = children.last().unwrap();
-
-		for &node in &nodes {
-			self.selectors.set_edited(node as usize);
-		}
+		self.set_selectors();
 		self.stream.memcpy_htod(
 			self.selectors.as_slice(),
 			&mut self.selectors_device,
 		)?;
 
-		self.stream.memcpy_htod(&nodes, &mut self.nodes)?;
-		self.stream.memcpy_htod(&children, &mut self.children)?;
+		self.stream
+			.memcpy_htod(&self.nodes, &mut self.nodes_device)?;
+		self.stream.memcpy_htod(
+			&self.children,
+			&mut self.children_device,
+		)?;
 
 		let tms = cast_slice(
-			&self.transitions_host[..(nodes.len() - 1) * 16],
+			&self.transitions_host[..(self.nodes.len() - 1) * 16],
 		);
 		self.stream.memcpy_htod(tms, &mut self.transitions)?;
 
+		let root_children = self.children.last().unwrap();
+
 		let mut leaves_end = leaves_end as u32;
+		let nodes = &self.nodes;
 		let internals_start = leaves_end;
 
 		if leaves_end > 10 {
@@ -163,6 +170,12 @@ impl Calculator<f64> for CudaPropagationsCalculator {
 }
 
 impl CudaPropagationsCalculator {
+	fn set_selectors(&mut self) {
+		for &node in &self.nodes {
+			self.selectors.set_edited(node as usize);
+		}
+	}
+
 	/// Updates both leaves and internal nodes
 	///
 	/// Asynchronous.
@@ -189,8 +202,8 @@ impl CudaPropagationsCalculator {
 		builder.arg(&self.selectors_device);
 
 		builder.arg(&num_updated_nodes);
-		builder.arg(&self.nodes);
-		builder.arg(&self.children);
+		builder.arg(&self.nodes_device);
+		builder.arg(&self.children_device);
 		builder.arg(&self.transitions);
 
 		builder.arg(&leaves_end);
@@ -223,7 +236,7 @@ impl CudaPropagationsCalculator {
 		builder.arg(&self.projections);
 		builder.arg(&self.selectors_device);
 
-		builder.arg(&self.nodes);
+		builder.arg(&self.nodes_device);
 		builder.arg(&self.transitions);
 
 		// SAFETY: see `update_all`
@@ -373,10 +386,12 @@ impl CudaPropagationsCalculator {
 			projections,
 			likelihoods,
 			likelihoods_host: vec![0.0; num_patterns].into(),
-			children,
+			children: Vec::new(),
+			children_device: children,
 			transitions_host: vec![0.0; num_edges * 16].into(),
 			transitions,
-			nodes,
+			nodes: Vec::new(),
+			nodes_device: nodes,
 
 			scales,
 			scale_sums,

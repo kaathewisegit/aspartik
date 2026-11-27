@@ -420,21 +420,31 @@ impl DatedTree {
 		internals
 	}
 
-	fn children_list(&self, internals: &[Internal]) -> Vec<[Node; 2]> {
-		let mut children = Vec::with_capacity(internals.len() * 2);
-		for &internal in internals {
-			let (left, right) = self.children_of(internal);
+	/// The children in pairs are sorted in ascending order
+	fn children_list(
+		&self,
+		internals: &[Internal],
+		children: &mut Vec<[u32; 2]>,
+	) {
+		for internal in internals {
+			let (left, right) = self.children_of(*internal);
 			if left < right {
-				children.push([left, right]);
+				children.push([left.u32(), right.u32()]);
 			} else {
-				children.push([right, left]);
+				children.push([right.u32(), left.u32()]);
 			}
 		}
-		children
 	}
 
-	pub fn propagation_lists(&self) -> (Vec<u32>, Vec<[u32; 2]>, usize) {
-		let mut nodes = Vec::<u32>::new();
+	/// Updated nodes whose parent edge has changed, returns the number of
+	/// updated leaves
+	pub fn propagation_lists(
+		&self,
+		nodes: &mut Vec<u32>,
+		children: &mut Vec<[u32; 2]>,
+	) -> usize {
+		nodes.clear();
+		children.clear();
 
 		// Updated leaves, in order
 		for leaf in self.leaves() {
@@ -446,18 +456,24 @@ impl DatedTree {
 
 		let internals =
 			self.updated_internals(&self.updated_propagatons);
-		let children = self.children_list(&internals);
+		self.children_list(&internals, children);
+		nodes.extend(cast_vec::<_, u32>(internals));
 
-		nodes.append(&mut cast_vec(internals));
-
-		(cast_vec(nodes), cast_vec(children), num_updated_leaves)
+		num_updated_leaves
 	}
 
-	pub fn partials_lists(&self) -> (Vec<u32>, Vec<[u32; 2]>) {
-		let internals = self.updated_internals(&self.updated_partials);
-		let children = self.children_list(&internals);
+	/// Nodes whose children or child edges have changed
+	pub fn partials_lists(
+		&self,
+		internals: &mut Vec<u32>,
+		children: &mut Vec<[u32; 2]>,
+	) {
+		internals.clear();
+		children.clear();
 
-		(cast_vec(internals), cast_vec(children))
+		let nodes = self.updated_internals(&self.updated_partials);
+		self.children_list(&nodes, children);
+		internals.extend(cast_vec::<_, u32>(nodes));
 	}
 
 	fn is_edge_updated(&self, edge: u32) -> bool {

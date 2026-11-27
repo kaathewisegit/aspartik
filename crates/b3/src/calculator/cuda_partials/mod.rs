@@ -42,14 +42,16 @@ pub struct CudaPartialsCalculator {
 	likelihoods_host: Box<[f64]>,
 
 	/// Children of internal nodes updated in the current proposal
-	children: CudaSlice<[u32; 2]>,
+	children: Vec<[u32; 2]>,
+	children_device: CudaSlice<[u32; 2]>,
 
 	transitions_host: Box<[f64]>,
 	/// Transitions for each edge from `internals`
 	transitions: CudaSlice<Transition>,
 
 	/// Internal nodes updated in the current proposal
-	internals: CudaSlice<u32>,
+	internals: Vec<u32>,
+	internals_device: CudaSlice<u32>,
 
 	scales: CudaSlice<u8>,
 	scale_sums: CudaSlice<u32>,
@@ -68,28 +70,31 @@ impl Calculator<f64> for CudaPartialsCalculator {
 		let frequencies =
 			*transitions.frequencies().as_array::<4>().unwrap();
 
-		let (internals, children) = tree.partials_lists();
+		tree.partials_lists(&mut self.internals, &mut self.children);
 		transitions.write_matrices(
-			cast_slice(&children),
+			cast_slice(&self.children),
 			&mut self.transitions_host,
 		);
 
-		for &node in &internals {
-			let idx = node - (self.selectors.len() as u32 + 1);
-			self.selectors.set_edited(idx as usize);
-		}
+		self.set_selectors();
 		self.stream.memcpy_htod(
 			self.selectors.as_slice(),
 			&mut self.selectors_device,
 		)?;
 
-		self.stream.memcpy_htod(&internals, &mut self.internals)?;
-		self.stream.memcpy_htod(&children, &mut self.children)?;
+		self.stream.memcpy_htod(
+			&self.internals,
+			&mut self.internals_device,
+		)?;
+		self.stream.memcpy_htod(
+			&self.children,
+			&mut self.children_device,
+		)?;
 
 		let tms = cast_slice(&self.transitions_host);
 		self.stream.memcpy_htod(tms, &mut self.transitions)?;
 
-		self.update_partials(internals.len() as u32, frequencies)?;
+		self.update_partials(self.internals.len() as u32, frequencies)?;
 
 		// blocks on the running kernel
 		self.stream.memcpy_dtoh(
@@ -132,6 +137,13 @@ impl Calculator<f64> for CudaPartialsCalculator {
 }
 
 impl CudaPartialsCalculator {
+	fn set_selectors(&mut self) {
+		for &node in &self.internals {
+			let idx = node - (self.selectors.len() as u32 + 1);
+			self.selectors.set_edited(idx as usize);
+		}
+	}
+
 	fn update_partials(
 		&self,
 		num_internals: u32,
@@ -154,8 +166,8 @@ impl CudaPartialsCalculator {
 		builder.arg(&self.selectors_device);
 
 		builder.arg(&num_internals);
-		builder.arg(&self.internals);
-		builder.arg(&self.children);
+		builder.arg(&self.internals_device);
+		builder.arg(&self.children_device);
 		builder.arg(&self.transitions);
 		builder.arg(&self.likelihoods);
 		builder.arg(&frequencies);
@@ -269,10 +281,12 @@ impl CudaPartialsCalculator {
 			partials,
 			likelihoods,
 			likelihoods_host: vec![0.0; num_patterns].into(),
-			children,
+			children: Vec::new(),
+			children_device: children,
 			transitions_host: vec![0.0; num_edges * 16].into(),
 			transitions,
-			internals,
+			internals: Vec::new(),
+			internals_device: internals,
 
 			scales,
 			scale_sums,

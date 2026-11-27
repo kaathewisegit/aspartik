@@ -15,6 +15,11 @@ pub struct Cpu4Calculator {
 
 	selectors: EditBuf,
 
+	/// Internal nodes updated in the current proposal
+	internals: Vec<u32>,
+	/// Children of `internals`
+	children: Vec<[u32; 2]>,
+
 	samples: Vec<u8>,
 	/// 32-bit alignment for aligned loads into YMM registers.
 	partials: Buffer<[f64; 4], 32>,
@@ -44,10 +49,10 @@ impl Calculator<f64> for Cpu4Calculator {
 		let frequencies =
 			*transitions.frequencies().as_array::<4>().unwrap();
 
-		let (internals, children) = tree.partials_lists();
-		let mut matrices = vec![[[0.0; 4]; 4]; children.len() * 2];
+		tree.partials_lists(&mut self.internals, &mut self.children);
+		let mut matrices = vec![[[0.0; 4]; 4]; self.children.len() * 2];
 		transitions.write_matrices(
-			cast_slice(&children),
+			cast_slice(&self.children),
 			cast_slice_mut(&mut matrices),
 		);
 		let tms: Vec<[[f64; 5]; 4]> = matrices
@@ -60,11 +65,9 @@ impl Calculator<f64> for Cpu4Calculator {
 			})
 			.collect();
 
-		self.set_selectors(&internals);
+		self.set_selectors();
 
-		unsafe {
-			propose(self, &internals, &children, &tms, frequencies)
-		}
+		unsafe { propose(self, &tms, frequencies) }
 
 		for (likelihood, scale) in
 			self.likelihoods.iter_mut().zip(&self.scale_sums)
@@ -98,8 +101,8 @@ impl Calculator<f64> for Cpu4Calculator {
 }
 
 impl Cpu4Calculator {
-	fn set_selectors(&mut self, nodes: &[u32]) {
-		for &node in nodes {
+	fn set_selectors(&mut self) {
+		for &node in &self.internals {
 			let idx = node - self.num_leaves;
 			self.selectors.set_edited(idx as usize);
 		}
@@ -147,6 +150,9 @@ impl Cpu4Calculator {
 
 			selectors: EditBuf::new(num_internals),
 
+			internals: Vec::new(),
+			children: Vec::new(),
+
 			samples,
 			partials,
 
@@ -169,13 +175,13 @@ impl Cpu4Calculator {
 #[rustfmt::skip]
 unsafe fn propose(
 	state: &mut Cpu4Calculator,
-	internals: &[u32],
-	children: &[[u32; 2]],
 	transitions: &[[[f64; 5]; 4]],
 	frequencies: [f64; 4],
 ) {unsafe {
 	let num_patterns = state.num_patterns;
 	let selectors = &state.selectors;
+	let internals = &state.internals;
+	let children = &state.children;
 	let samples = state.samples.as_ptr();
 	let partials = state.partials.as_mut_ptr();
 

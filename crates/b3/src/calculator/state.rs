@@ -12,6 +12,11 @@ pub struct StateCalculator {
 
 	edits: EditBuf,
 
+	/// Internal nodes updated in the current proposal
+	internals: Vec<u32>,
+	/// Children of `internals`
+	children: Vec<[u32; 2]>,
+
 	values: Vec<u8>,
 	partials: Buffer<f64, 32>,
 
@@ -27,10 +32,10 @@ impl StateCalculator {
 		mut tree: MutexGuard<DatedTree>,
 		transitions: &Transitions,
 	) -> Result<f64> {
-		let (internals, children) = tree.partials_lists();
+		tree.partials_lists(&mut self.internals, &mut self.children);
 		drop(tree);
 
-		self.set_selectors(&internals);
+		self.set_selectors();
 
 		todo!()
 	}
@@ -46,8 +51,8 @@ impl StateCalculator {
 		Ok(())
 	}
 
-	fn set_selectors(&mut self, nodes: &[u32]) {
-		for &node in nodes {
+	fn set_selectors(&mut self) {
+		for &node in &self.internals {
 			let idx = node - self.num_leaves;
 			self.edits.set_edited(idx as usize);
 		}
@@ -66,6 +71,9 @@ impl StateCalculator {
 			num_leaves: num_leaves as u32,
 
 			edits: EditBuf::new(num_internals),
+
+			internals: Vec::new(),
+			children: Vec::new(),
 
 			values,
 			partials,
