@@ -104,6 +104,9 @@ impl AminoAcid {
 }
 
 // SAFETY: AminoAcid is `repr(u8)`.
+unsafe impl bytemuck::NoUninit for AminoAcid {}
+
+// SAFETY: AminoAcid is `repr(u8)`.
 unsafe impl Character for AminoAcid {
 	fn from_ascii(char: u8) -> Option<Self> {
 		use AminoAcid::*;

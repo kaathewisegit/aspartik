@@ -191,6 +191,9 @@ impl DnaNucleotide {
 }
 
 // SAFETY: DnaNucleotide is `repr(u8)`.
+unsafe impl bytemuck::NoUninit for DnaNucleotide {}
+
+// SAFETY: DnaNucleotide is `repr(u8)`.
 unsafe impl Character for DnaNucleotide {
 	fn from_ascii(char: u8) -> Option<Self> {
 		use DnaNucleotide::*;

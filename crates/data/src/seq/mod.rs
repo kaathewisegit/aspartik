@@ -1,3 +1,4 @@
+use bytemuck::NoUninit;
 use rand::{Rng, RngExt};
 
 use std::fmt::{self, Debug, Write as _};
@@ -21,7 +22,7 @@ pub use write::{write_fmt, write_str};
 /// casted to `[u8]`.  In practice this means that the size of the type must be
 /// one byte and there are no alignment requirements (all types are 1-byte
 /// aligned).
-pub unsafe trait Character: Copy + Eq + Debug {
+pub unsafe trait Character: Copy + Eq + Debug + NoUninit {
 	fn from_ascii(char: u8) -> Option<Self>;
 
 	fn to_ascii(&self) -> u8;
@@ -45,7 +46,7 @@ impl<'a, C: Character> fmt::Display for DisplaySequence<'a, C> {
 
 pub fn random_dna<R: Rng>(len: usize, rng: &mut R) -> Vec<DnaNucleotide> {
 	let mut seq = Vec::with_capacity(len);
-	for __ in 0..len {
+	for _ in 0..len {
 		seq.push(match rng.random_range(0..4) {
 			0 => DnaNucleotide::Adenine,
 			1 => DnaNucleotide::Cytosine,

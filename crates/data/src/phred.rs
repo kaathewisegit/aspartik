@@ -125,6 +125,9 @@ impl fmt::Debug for Phred {
 }
 
 // SAFETY: Phred is `repr(transparent)` over `RangedU8`, which is `repr(u8)`
+unsafe impl bytemuck::NoUninit for Phred {}
+
+// SAFETY: Phred is `repr(transparent)` over `RangedU8`, which is `repr(u8)`
 unsafe impl Character for Phred {
 	fn from_ascii(char: u8) -> Option<Self> {
 		match char {
