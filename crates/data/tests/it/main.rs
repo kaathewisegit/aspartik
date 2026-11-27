@@ -1,4 +1,5 @@
 mod fasta;
+mod fasta_arrow;
 mod msa;
 mod newick;
 mod nexus;

@@ -1,4 +1,6 @@
 use anyhow::{Context, Result, anyhow, bail};
+#[cfg(feature = "arbitrary")]
+use arbitrary::{Arbitrary, Unstructured};
 
 use std::fmt::{self};
 
@@ -6,6 +8,8 @@ use crate::seq::{Character, parse_append_str, write_str};
 
 #[cfg(feature = "python")]
 pub mod python;
+
+pub mod arrow;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Record<C: Character> {
@@ -146,5 +150,22 @@ impl<C: Character> FastaParser<C> {
 impl<C: Character> Default for FastaParser<C> {
 	fn default() -> Self {
 		Self::new()
+	}
+}
+
+#[cfg(feature = "arbitrary")]
+impl<'a, C> Arbitrary<'a> for Record<C>
+where
+	C: Character + Arbitrary<'a>,
+{
+	fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
+		let mut description = String::arbitrary(u)?;
+		description.insert(0, '>');
+		// the description must be a single line
+		if let Some(index) = description.find(['\r', '\n']) {
+			description.truncate(index);
+		}
+
+		Ok(Self::new(description, Vec::arbitrary(u)?))
 	}
 }
