@@ -1,3 +1,4 @@
+use anyhow::{Result, bail};
 use bytemuck::NoUninit;
 use rand::{Rng, RngExt};
 
@@ -60,6 +61,30 @@ pub fn random_dna<R: Rng>(len: usize, rng: &mut R) -> Vec<DnaNucleotide> {
 
 pub fn count<C: Character>(seq: &[C], c: C) -> usize {
 	seq.iter().filter(|sc| **sc == c).count()
+}
+
+/// Casts a byte slice into a character slice
+///
+/// # Errors
+///
+/// Returns an error if at least a single byte does not encode a valid `C`
+/// character.
+pub fn cast_character_slice<C: Character>(bytes: &[u8]) -> Result<&[C]> {
+	if let Some((i, b)) = bytes
+		.iter()
+		.copied()
+		.enumerate()
+		.find(|(_, b)| C::from_byte(*b).is_none())
+	{
+		bail!(
+			"Invalid byte {b:#x} at index {i} in a character sequence"
+		);
+	}
+
+	// SAFETY: `C` has the same size and alignment as `u8` by the
+	// `Character` safety contract, and all bytes were checked to be valid
+	// `C` values.
+	Ok(unsafe { &*(bytes as *const [u8] as *const [C]) })
 }
 
 pub fn complement(bases: &mut [DnaNucleotide]) {
