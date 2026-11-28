@@ -23,3 +23,5 @@ flamegraph.svg
 
 # JavaScript
 node_modules/
+
+AGENTS.md
