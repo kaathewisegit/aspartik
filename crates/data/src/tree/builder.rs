@@ -9,7 +9,7 @@ use computare_buffer::Buffer;
 #[derive(Debug, Clone)]
 pub struct TreeBuilder {
 	parents: Vec<Node>,
-	children: Vec<SmallVec<[Node; 2]>>,
+	children: Vec<SmallVec<Node, 2>>,
 	node_names: Vec<String>,
 	node_attributes: Vec<String>,
 	edge_lengths: Vec<f64>,
@@ -93,7 +93,7 @@ impl TreeBuilder {
 	}
 
 	pub fn set_node_children(&mut self, node: Node, children: &[Node]) {
-		self.children[node.usize()] = SmallVec::from_slice(children);
+		self.children[node.usize()] = children.into();
 	}
 
 	pub fn set_node_name(&mut self, node: Node, name: &str) {

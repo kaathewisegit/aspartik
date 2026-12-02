@@ -21,7 +21,7 @@ repository = "https://github.com/kaathewisegit/aspartik"
 
 [workspace.dependencies]
 anyhow = "1.0"
-arbitrary = "1.4"
+arbitrary = "1.5"
 arbtest = "0.3.2"
 blake3 = "1.8"
 bytemuck = "1.25"
@@ -37,10 +37,10 @@ logos = "0.16.1"
 parking_lot = "0.13.0"
 picoarrow = "0.3.5"
 pyo3 = "0.30.1"
-rand = { version = "0.10.3", default-features = false }
-rand_pcg = "0.10.2"
+rand = { version = "0.10.4", default-features = false }
+rand_pcg = "0.10.3"
 rustc-hash = "2.1"
-smallvec = "1.16"
+smallvec = "2.0.0-rc.1"
 
 b3 = { version = "0.1.0-alpha.24", path = "crates/b3" }
 bitmap = { version = "0.1.0-alpha.24", path = "crates/bitmap" }

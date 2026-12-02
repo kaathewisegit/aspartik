@@ -158,7 +158,8 @@ pub fn robinson_foulds_matrix(trees: &[&BinaryTree]) -> Result<RowMatrix<u32>> {
 		// This is faster than collecting `clades` and then doing a
 		// `dedup` on `distinct_trees`.
 		let group = &clades[slice_start..slice_end];
-		let mut distinct_trees: SmallVec<[usize; 8]> = SmallVec::new();
+		// XXX: benchmark the size of the inline vector on real trees
+		let mut distinct_trees: SmallVec<usize, 8> = SmallVec::new();
 		for &(_, tree_idx) in group {
 			if distinct_trees.last() != Some(&tree_idx) {
 				distinct_trees.push(tree_idx);
