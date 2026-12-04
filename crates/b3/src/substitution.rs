@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Result, anyhow, ensure};
 use pyo3::{exceptions::PyTypeError, prelude::*};
 
 use std::ops::{Deref, DerefMut};
@@ -8,6 +8,11 @@ use computare_linalg::{Matrix, MatrixRef, RowMatrix, ops::gemm_u};
 use util::py_bail;
 
 pub trait SubstitutionModel {
+	/// The number of states of the model.
+	fn size(&self) -> usize {
+		4
+	}
+
 	fn update(&mut self) -> Result<bool>;
 
 	fn write_transition(&mut self, distance: f64, dst: &mut MatrixRef<f64>);
@@ -605,10 +610,17 @@ pub struct GenericSubstitution {
 #[pymethods]
 impl GenericSubstitution {
 	#[new]
-	fn new(frequencies: Py<PyRealVector>, rates: Py<PyRealVector>) -> Self {
+	fn new(
+		frequencies: Py<PyRealVector>,
+		rates: Py<PyRealVector>,
+	) -> Result<Self> {
 		let n = frequencies.get().inner().len();
 		let expected_rates = n * (n - 1) / 2;
-		assert_eq!(rates.get().inner().len(), expected_rates);
+		ensure!(
+			rates.get().inner().len() == expected_rates,
+			"expected {expected_rates} rates for {n} states, got {}",
+			rates.get().inner().len(),
+		);
 
 		let mut out = Self {
 			frequencies,
@@ -620,8 +632,8 @@ impl GenericSubstitution {
 			scratch: RowMatrix::zeroed(n, n),
 			has_changed: false,
 		};
-		out.update_matrices();
-		out
+		out.update_matrices()?;
+		Ok(out)
 	}
 }
 
@@ -639,28 +651,22 @@ impl GenericSubstitution {
 		}
 	}
 
-	fn update_matrices(&mut self) {
+	fn update_matrices(&mut self) -> Result<()> {
 		let n = self.eigenvalues.len();
 		let freqs = self.frequencies.get().inner();
 		let rates = self.rates.get().inner();
 
 		let mut q = RowMatrix::zeroed(n, n);
 
+		// `rates` are indexed by the unordered pair (i, j), i < j,
+		// in row-major order of the upper triangle.
 		let mut rate_idx = 0;
-		// upper triangular
 		for i in 0..n {
 			for j in (i + 1)..n {
-				*q.at_mut(i, j) = freqs[j] * rates[rate_idx];
+				let rate = rates[rate_idx];
 				rate_idx += 1;
-			}
-		}
-
-		let mut rate_idx = 0;
-		// lower triangular
-		for i in 0..n {
-			for j in 0..i {
-				*q.at_mut(i, j) = freqs[j] * rates[rate_idx];
-				rate_idx += 1;
+				*q.at_mut(i, j) = freqs[j] * rate;
+				*q.at_mut(j, i) = freqs[i] * rate;
 			}
 		}
 
@@ -680,10 +686,12 @@ impl GenericSubstitution {
 
 		q.for_each_mut(|el| *el /= scale);
 
-		let mut eigen_sys = crate::beast_eigen::DefaultEigenSystem::new(
-			self.diag.len(),
-		);
-		let decomposition = eigen_sys.decompose_matrix(&mut q).unwrap();
+		let mut eigen_sys =
+			crate::beast_eigen::DefaultEigenSystem::new(n);
+		let decomposition =
+			eigen_sys.decompose_matrix(&mut q).map_err(|e| {
+				anyhow!("eigen decomposition failed: {e}")
+			})?;
 
 		self.p.as_slice_mut()
 			.copy_from_slice(decomposition.get_eigen_vectors());
@@ -695,16 +703,22 @@ impl GenericSubstitution {
 			decomposition.get_eigen_values().iter().enumerate()
 		{
 			*self.diag.at_mut(i, i) = *value;
+			self.eigenvalues[i] = *value;
 		}
+		Ok(())
 	}
 }
 
 impl SubstitutionModel for GenericSubstitution {
+	fn size(&self) -> usize {
+		self.eigenvalues.len()
+	}
+
 	fn update(&mut self) -> Result<bool> {
 		if self.frequencies.get().inner().is_changed()
 			|| self.rates.get().inner().is_changed()
 		{
-			self.update_matrices();
+			self.update_matrices()?;
 			self.has_changed = true;
 			Ok(true)
 		} else {
@@ -753,7 +767,9 @@ impl SubstitutionModel for GenericSubstitution {
 
 	fn reject(&mut self) {
 		if self.has_changed {
-			self.update_matrices();
+			// The matrices were computed successfully before the edit, so
+			// restoring the old parameters cannot fail.
+			self.update_matrices().ok();
 			self.has_changed = false;
 		}
 	}

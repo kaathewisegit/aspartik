@@ -7,8 +7,13 @@ from .._aspartik_rust_impl._b3_rust_impl import (
     DNALikelihood as DNALikelihood,
     GammaLikelihood as GammaLikelihood,
     HeteroLikelihood as HeteroLikelihood,
+    StateLikelihood as StateLikelihood,
 )
 
 type Likelihood = (
-    DNALikelihood | GammaLikelihood | CompoundLikelihood | HeteroLikelihood
+    DNALikelihood
+    | GammaLikelihood
+    | CompoundLikelihood
+    | HeteroLikelihood
+    | StateLikelihood
 )

@@ -23,6 +23,7 @@ pub enum Likelihood {
 	Gamma(Py<GammaLikelihood>),
 	Compound(Py<CompoundLikelihood>),
 	Hetero(Py<HeteroLikelihood>),
+	State(Py<StateLikelihood>),
 }
 
 impl Likelihood {
@@ -32,6 +33,7 @@ impl Likelihood {
 			Likelihood::Gamma(l) => l.get().likelihood(),
 			Likelihood::Compound(l) => l.get().likelihood(),
 			Likelihood::Hetero(l) => l.get().likelihood(),
+			Likelihood::State(l) => l.get().likelihood(),
 		}
 	}
 
@@ -41,6 +43,7 @@ impl Likelihood {
 			Likelihood::Gamma(l) => l.get().accept(),
 			Likelihood::Compound(l) => l.get().accept(),
 			Likelihood::Hetero(l) => l.get().accept(),
+			Likelihood::State(l) => l.get().accept(),
 		}
 	}
 
@@ -50,6 +53,7 @@ impl Likelihood {
 			Likelihood::Gamma(l) => l.get().reject(),
 			Likelihood::Compound(l) => l.get().reject(),
 			Likelihood::Hetero(l) => l.get().reject(),
+			Likelihood::State(l) => l.get().reject(),
 		}
 	}
 
@@ -59,6 +63,7 @@ impl Likelihood {
 			Self::Gamma(l) => Self::Gamma(l.clone_ref(py)),
 			Self::Compound(l) => Self::Compound(l.clone_ref(py)),
 			Self::Hetero(l) => Self::Hetero(l.clone_ref(py)),
+			Self::State(l) => Self::State(l.clone_ref(py)),
 		}
 	}
 }

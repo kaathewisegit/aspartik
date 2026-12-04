@@ -59,6 +59,12 @@ impl Transitions {
 		self.data.reject();
 	}
 
+	/// The transition matrix of `edge`
+	pub fn matrix(&self, edge: u32) -> &[f64] {
+		&self.data[edge as usize]
+	}
+
+	/// Write all transition matrices for `edges` to `dst`
 	pub fn write_matrices(&self, edges: &[u32], dst: &mut [f64]) {
 		let size = self.size;
 		let ms = size * size;

@@ -151,6 +151,20 @@ class CompoundLikelihood:
     def accept(self) -> None: ...
     def reject(self) -> None: ...
 
+class StateLikelihood:
+    def __init__(
+        self,
+        size: int,
+        values: list[int],
+        tree: DatedTree,
+        clock: Clock,
+        substitution: GenericSubstitution,
+        scale_ln: int = 30,
+    ): ...
+    def likelihood(self) -> float: ...
+    def accept(self) -> None: ...
+    def reject(self) -> None: ...
+
 STATE_PROTOCOL_VERSION: int
 
 class MCMC:
@@ -310,6 +324,9 @@ class HKY:
 class GTR:
     frequencies: RealVector
     rates: RealVector
+
+class GenericSubstitution:
+    def __init__(self, frequencies: RealVector, rates: RealVector): ...
 
 class ClassVector(Sized):
     def __init__(self, num_classes: int, len: int): ...

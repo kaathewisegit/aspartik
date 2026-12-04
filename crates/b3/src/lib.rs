@@ -35,7 +35,7 @@ pub mod pymodule {
 		clock::PyClock,
 		likelihood::{
 			CompoundLikelihood, DnaLikelihood, GammaLikelihood,
-			HeteroLikelihood,
+			HeteroLikelihood, StateLikelihood,
 		},
 		mcmc::Mcmc,
 		operators::{
@@ -49,7 +49,7 @@ pub mod pymodule {
 			BayesianSkyline, BirthDeathSkyline, ConstantPopulation,
 			ExponentialGrowth, Monophyly, SymmetricDirichlet, Yule,
 		},
-		substitution::{GTR, HKY, JC, K80},
+		substitution::{GTR, GenericSubstitution, HKY, JC, K80},
 	};
 
 	#[pymodule_init]

@@ -1,7 +1,4 @@
-#![allow(unreachable_code)]
-#![allow(unused)]
-
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use parking_lot::Mutex;
 use pyo3::prelude::*;
 
@@ -10,7 +7,7 @@ use crate::{
 	calculator::StateCalculator,
 	clock::PyClock,
 	parameters::{Parameter, PyDatedTree},
-	substitution::{self, Substitution, SubstitutionModel},
+	substitution::Substitution,
 };
 use util::atomic::{MonotonicBool, MonotonicF64};
 
@@ -31,14 +28,41 @@ pub struct StateLikelihood {
 #[pymethods]
 impl StateLikelihood {
 	#[new]
+	#[pyo3(signature = (
+		size,
+		values,
+		tree,
+		clock,
+		substitution,
+		scale_ln = 30,
+	))]
 	fn new(
 		size: usize,
 		values: Vec<u8>,
 		tree: Py<PyDatedTree>,
 		clock: Py<PyClock>,
 		substitution: Substitution,
+		scale_ln: u32,
 	) -> Result<Self> {
-		let calculator = StateCalculator::new(size, values);
+		ensure!(
+			(1..=usize::from(u8::MAX)).contains(&size),
+			"size must be between 1 and {}, got {}",
+			u8::MAX,
+			size
+		);
+		ensure!(
+			substitution.size() == size,
+			"the substitution model has {} states, but the data has {size}",
+			substitution.size(),
+		);
+		for (i, value) in values.iter().enumerate() {
+			ensure!(
+				usize::from(*value) < size,
+				"State value {value} (index {i}) was bigger than size {size}"
+			);
+		}
+
+		let calculator = StateCalculator::new(size, values, scale_ln);
 
 		let transitions =
 			Transitions::new(size, tree.get().num_nodes() as usize);
@@ -86,7 +110,6 @@ impl StateLikelihood {
 			|edge| clock.get_rate(edge),
 		)?;
 
-		// TODO: frequencies?
 		drop(clock);
 		drop(substitution);
 
