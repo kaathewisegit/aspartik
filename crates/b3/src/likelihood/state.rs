@@ -13,7 +13,7 @@ use util::atomic::{MonotonicBool, MonotonicF64};
 
 #[pyclass(module = "aspartik.b3.likelihoods", frozen)]
 pub struct StateLikelihood {
-	calculator: Mutex<StateCalculator>,
+	pub(crate) calculator: Mutex<StateCalculator>,
 
 	substitution: Mutex<Substitution>,
 	clock: Py<PyClock>,
@@ -143,5 +143,15 @@ impl StateLikelihood {
 		}
 		self.launched_update.store(false);
 		Ok(())
+	}
+}
+
+impl StateLikelihood {
+	pub fn num_states(&self) -> usize {
+		self.calculator.lock().size()
+	}
+
+	pub fn num_internals(&self) -> usize {
+		self.tree.get().num_internals() as usize
 	}
 }

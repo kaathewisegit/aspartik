@@ -158,7 +158,7 @@ class StateLikelihood:
         values: list[int],
         tree: DatedTree,
         clock: Clock,
-        substitution: GenericSubstitution,
+        substitution: Substitution4 | GenericSubstitution,
         scale_ln: int = 30,
     ): ...
     def likelihood(self) -> float: ...
@@ -390,7 +390,7 @@ class Clock:
 class TraceWriter(Callback):
     def __init__(
         self,
-        items: Mapping[str, Parameter | Prior],
+        items: Mapping[str, Parameter | Prior | StateLikelihood],
         path: str,
         *,
         overwrite: bool = False,

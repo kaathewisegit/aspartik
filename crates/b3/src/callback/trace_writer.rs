@@ -18,6 +18,7 @@ use std::{
 };
 
 use crate::{
+	likelihood::StateLikelihood,
 	mcmc::Mcmc,
 	parameters::{
 		PyClassVector, PyDatedTree, PyIntVector, PyReal, PyRealVector,
@@ -25,6 +26,9 @@ use crate::{
 	priors::PyPrior,
 };
 use util::{py_call_method, seconds_since_unix};
+
+type NodePartials = ArrayFixedSizeList<ArrayF64<NonNullable>, NonNullable>;
+type PartialsArray = ArrayFixedSizeList<NodePartials, NonNullable>;
 
 pub fn metadata() -> Vec<(String, String)> {
 	vec![
@@ -63,6 +67,28 @@ enum LoggedArray {
 		prior: Py<PyAny>,
 		array: ArrayF64<NonNullable>,
 	},
+	StateLikelihood {
+		likelihood: Py<StateLikelihood>,
+		array: PartialsArray,
+	},
+}
+
+fn write_state_likelihood(
+	likelihood: &StateLikelihood,
+	array: &mut PartialsArray,
+) -> Result<()> {
+	let calculator = likelihood.calculator.lock();
+
+	let mut buffer = vec![0.0; calculator.size()];
+	array.push(|nodes| {
+		for index in 0..calculator.num_internals() {
+			calculator.write_normalized(index, &mut buffer);
+			nodes.push(|state| state.extend_from_slice(&buffer))
+				.expect("wrong number of states");
+		}
+	})?;
+
+	Ok(())
 }
 
 struct Item {
@@ -130,6 +156,12 @@ impl Item {
 					)
 				})?;
 			}
+			LoggedArray::StateLikelihood { likelihood, array } => {
+				write_state_likelihood(
+					likelihood.get(),
+					array,
+				)?;
+			}
 		}
 
 		Ok(())
@@ -159,6 +191,9 @@ impl Item {
 					+ heights.memory_size()
 					+ length.memory_size()
 					+ height.memory_size()
+			}
+			LoggedArray::StateLikelihood { array, .. } => {
+				array.memory_size()
 			}
 		}
 	}
@@ -253,6 +288,24 @@ impl TraceWriter {
 					),
 					length: ArrayF64::new(),
 					height: ArrayF64::new(),
+				}
+			} else if let Ok(likelihood) =
+				val.cast::<StateLikelihood>()
+			{
+				let num_states =
+					likelihood.get().num_states() as i32;
+				let num_internals =
+					likelihood.get().num_internals() as i32;
+
+				LoggedArray::StateLikelihood {
+					likelihood: likelihood.clone().unbind(),
+					array: ArrayFixedSizeList::new(
+						ArrayFixedSizeList::new(
+							ArrayF64::new(),
+							num_states,
+						),
+						num_internals,
+					),
 				}
 			} else if let Ok(prior) = val.extract::<PyPrior>() {
 				LoggedArray::Prior {
@@ -398,6 +451,9 @@ impl TraceWriter {
 					batch_arrays.push(length as &dyn Array);
 					batch_arrays.push(height as &dyn Array);
 				}
+				LoggedArray::StateLikelihood {
+					array, ..
+				} => batch_arrays.push(array as &dyn Array),
 			}
 		}
 
@@ -437,6 +493,11 @@ impl TraceWriter {
 					heights.clear();
 					length.clear();
 					height.clear();
+				}
+				LoggedArray::StateLikelihood {
+					array, ..
+				} => {
+					array.clear();
 				}
 			}
 		}
@@ -486,6 +547,9 @@ fn items_to_fields(items: &[Item], fields: &mut Vec<Field>) {
 					"{}:height",
 					item.name
 				)));
+			}
+			LoggedArray::StateLikelihood { array, .. } => {
+				fields.push(array.make_field(&item.name))
 			}
 		}
 	}

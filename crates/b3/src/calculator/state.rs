@@ -196,6 +196,26 @@ impl StateCalculator {
 		Ok(())
 	}
 
+	pub fn size(&self) -> usize {
+		self.size
+	}
+
+	pub fn num_internals(&self) -> usize {
+		self.edits.len()
+	}
+
+	pub fn write_normalized(&self, index: usize, out: &mut [f64]) {
+		let offset = (index * 2 + self.edits.offset(index)) * self.size;
+		out.copy_from_slice(
+			&self.partials.as_slice()[offset..offset + self.size],
+		);
+
+		let sum: f64 = out.iter().sum();
+		if sum > 0.0 {
+			scale_vec(out, 1.0 / sum);
+		}
+	}
+
 	pub fn reject(&mut self) -> Result<()> {
 		self.edits.reject();
 		self.scale_sum = self.scale_sum_backup;
