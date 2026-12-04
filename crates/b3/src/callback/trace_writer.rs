@@ -248,6 +248,19 @@ impl TraceWriter {
 
 		for (key, val) in items {
 			let name = key.extract::<String>()?;
+			if matches!(
+				name.as_str(),
+				"step" | "posterior" | "prior" | "likelihood"
+			) {
+				bail!(
+					"Columns cannot be named 'step', 'posterior', 'prior', or 'likelihood'"
+				);
+			}
+			if name.contains(':') {
+				bail!(
+					"Column names cannot contain ':', got {name}"
+				);
+			}
 
 			let array = if let Ok(real) = val.cast::<PyReal>() {
 				LoggedArray::Real {

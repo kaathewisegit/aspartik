@@ -726,14 +726,14 @@ def _b3_config(c: MCMCConfig):
         case "yule":
             birth_rate = create_real(1.0, "birth_rate", LogNormal(1.0, 1.5), weight=3)
             yule = Yule(tree, birth_rate)
-            items["prior:yule"] = yule
+            items["prior/yule"] = yule
             priors.append(yule)
         case "constant":
             population_size = create_real(
                 1.0, "population_size", Gamma(0.001, 1000.0), weight=3
             )
             coalescent = ConstantPopulation(tree, population_size)
-            items["prior:coalescent"] = coalescent
+            items["prior/coalescent"] = coalescent
             priors.append(coalescent)
         case "exponential":
             population_size = create_real(
@@ -744,7 +744,7 @@ def _b3_config(c: MCMCConfig):
             )
 
             coalescent = ExponentialGrowth(tree, population_size, growth_rate)
-            items["prior:coalescent"] = coalescent
+            items["prior/coalescent"] = coalescent
             priors.extend([Bound(growth_rate), coalescent])
 
         case s if re.match(r"^bdsky(:\d+)?$", s):
@@ -778,7 +778,7 @@ def _b3_config(c: MCMCConfig):
                 sampling_proportion,
                 origin=origin,
             )
-            items["prior:coalescent"] = bdsky
+            items["prior/coalescent"] = bdsky
             priors.append(bdsky)
 
         case s if re.match(r"^skyline(:\d+)?$", s):
@@ -798,7 +798,7 @@ def _b3_config(c: MCMCConfig):
             operators.append(DeltaExchangeInt(group_sizes, rng, weight=6))
 
             coalescent = BayesianSkyline(tree, population_sizes, group_sizes)
-            items["prior:coalescent"] = coalescent
+            items["prior/coalescent"] = coalescent
             priors.append(coalescent)
 
         case _:

@@ -22,6 +22,21 @@ NUM_SITES = 3
 NUM_STEPS = 200
 EVERY = 7
 
+
+@pytest.mark.parametrize("name", ["step", "posterior", "prior", "likelihood"])
+def test_forbidden_names(tmp_path, name: str):
+    path = tmp_path / "test.trace"
+    with pytest.raises(RuntimeError, match="Columns cannot be named"):
+        TraceWriter({name: Real(1.0)}, path, every=EVERY)
+
+
+@pytest.mark.parametrize("name", ["colon:name", "::", "other:", ":hi"])
+def test_colon_in_name(tmp_path, name: str):
+    path = tmp_path / "test.trace"
+    with pytest.raises(RuntimeError, match="cannot contain ':'"):
+        TraceWriter({name: Real(1.0)}, path, every=EVERY)
+
+
 CODE = {
     DNANucleotide.Adenine: 0,
     DNANucleotide.Cytosine: 1,

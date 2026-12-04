@@ -92,7 +92,7 @@ callbacks = [
             "frequencies": frequencies,
             "rates": rates,
             "tree": tree,
-            "prior:bdsky": priors[0],
+            "prior/bdsky": priors[0],
         },
         path="target/bdsky.trace",
         every=10_000,

@@ -83,7 +83,7 @@ callbacks = [
             "frequencies": frequencies,
             "rates": rates,
             "tree": tree,
-            "prior:coalescent": priors[1],
+            "prior/coalescent": priors[1],
         },
         path="target/skyline.trace",
         every=10_000,
