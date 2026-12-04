@@ -4,7 +4,7 @@ use pyo3::{exceptions::PyTypeError, prelude::*};
 use std::ops::{Deref, DerefMut};
 
 use crate::parameters::{Parameter, PyReal, PyRealVector};
-use computare_linalg::{Matrix, MatrixRef, RowMatrix, ops::mat_mul_u};
+use computare_linalg::{Matrix, MatrixRef, RowMatrix, ops::gemm_u};
 use util::py_bail;
 
 pub trait SubstitutionModel {
@@ -74,29 +74,6 @@ fn diagonal4(values: [f64; 4]) -> M4 {
 		out[i][i] = value;
 	}
 	out
-}
-
-fn mul3<A, B, C, Dst>(a: &A, b: &B, c: &C, dst: &mut Dst)
-where
-	A: Matrix<Item = f64> + ?Sized,
-	B: Matrix<Item = f64> + ?Sized,
-	C: Matrix<Item = f64> + ?Sized,
-	Dst: Matrix<Item = f64> + ?Sized,
-{
-	assert_eq!(a.num_cols(), b.num_rows());
-	assert_eq!(b.num_cols(), c.num_rows());
-	assert_eq!(dst.num_rows(), a.num_rows());
-	assert_eq!(dst.num_cols(), c.num_cols());
-
-	let mut tmp = RowMatrix::zeroed(b.num_cols(), a.num_rows());
-	// SAFETY: all indices are within the dimensions of the matrices.
-	unsafe {
-		mat_mul_u(a, b, &mut *tmp);
-	};
-	// SAFETY: all indices are within the dimensions of the matrices.
-	unsafe {
-		mat_mul_u(&*tmp, c, dst);
-	};
 }
 
 /// Jukes-Cantor
@@ -416,7 +393,11 @@ impl SubstitutionModel for HKY {
 		let diag: M4 =
 			diagonal4(self.diag.map(|v| (v * distance).exp()));
 
-		mul3(&self.p, &diag, &self.inv_p, dst);
+		let mut tmp = diagonal4([0.0; 4]);
+		// SAFETY: the dimensions are fixed and match each other.
+		unsafe { gemm_u(1.0, &self.p, &diag, 0.0, &mut tmp) };
+		// SAFETY: the dimensions are fixed and match each other.
+		unsafe { gemm_u(1.0, &tmp, &self.inv_p, 0.0, dst) };
 	}
 
 	fn write_frequencies(&self, dst: &mut [f64]) {
@@ -584,7 +565,11 @@ impl SubstitutionModel for GTR {
 		let diag: M4 =
 			diagonal4(self.diag.map(|v| (v * distance).exp()));
 
-		mul3(&self.p, &diag, &self.inv_p, dst);
+		let mut tmp = diagonal4([0.0; 4]);
+		// SAFETY: the dimensions are fixed and match each other.
+		unsafe { gemm_u(1.0, &self.p, &diag, 0.0, &mut tmp) };
+		// SAFETY: the dimensions are fixed and match each other.
+		unsafe { gemm_u(1.0, &tmp, &self.inv_p, 0.0, dst) };
 	}
 
 	fn write_frequencies(&self, dst: &mut [f64]) {
@@ -741,7 +726,18 @@ impl SubstitutionModel for GenericSubstitution {
 				(self.eigenvalues[i] * distance).exp();
 		}
 
-		mul3(&*self.p, &*self.diag, &*self.inv_p, dst);
+		// SAFETY: all dimensions are checked when the model is constructed
+		unsafe {
+			gemm_u(
+				1.0,
+				&*self.p,
+				&*self.diag,
+				0.0,
+				&mut *self.scratch,
+			)
+		};
+		// SAFETY: all dimensions are checked when the model is constructed
+		unsafe { gemm_u(1.0, &*self.scratch, &*self.inv_p, 0.0, dst) };
 	}
 
 	fn write_frequencies(&self, dst: &mut [f64]) {
