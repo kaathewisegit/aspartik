@@ -79,7 +79,7 @@ fn write_state_likelihood(
 ) -> Result<()> {
 	let calculator = likelihood.calculator.lock();
 
-	let mut buffer = vec![0.0; calculator.size()];
+	let mut buffer = vec![0.0; calculator.num_states()];
 	array.push(|nodes| {
 		for index in 0..calculator.num_internals() {
 			calculator.write_normalized(index, &mut buffer);

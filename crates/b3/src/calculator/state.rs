@@ -12,7 +12,7 @@ use std::slice::{from_raw_parts, from_raw_parts_mut};
 use crate::{Transitions, parameters::DatedTree};
 
 pub struct StateCalculator {
-	size: usize,
+	num_states: usize,
 	num_leaves: u32,
 
 	edits: EditBuf,
@@ -52,7 +52,7 @@ impl StateCalculator {
 
 		self.set_selectors();
 
-		let size = self.size;
+		let num_states = self.num_states;
 		let num_leaves = self.num_leaves;
 		let values = self.values.as_slice();
 		let edits = &self.edits;
@@ -63,11 +63,11 @@ impl StateCalculator {
 		macro_rules! offset {
 			($index:expr) => {{
 				let index = $index as usize;
-				(index * 2 + edits.offset(index)) * size
+				(index * 2 + edits.offset(index)) * num_states
 			}};
 		}
 
-		let mut prod_right = vec![0.0; size];
+		let mut prod_right = vec![0.0; num_states];
 		let prod_right = prod_right.as_mut_slice();
 
 		for (i, &internal) in self.internals.iter().enumerate() {
@@ -75,11 +75,11 @@ impl StateCalculator {
 			let index = internal - num_leaves;
 
 			let offset = offset!(index);
-			// SAFETY: `offset + size` is within `partials`
+			// SAFETY: `offset + num_states` is within `partials`
 			let out = unsafe {
 				from_raw_parts_mut(
 					partials_ptr.add(offset),
-					size,
+					num_states,
 				)
 			};
 			let (scale_new, scale_old) = {
@@ -94,13 +94,13 @@ impl StateCalculator {
 
 			let transition_left = MatrixRef::from_slice(
 				transitions.matrix(left),
-				size,
-				size,
+				num_states,
+				num_states,
 			);
 			let transition_right = MatrixRef::from_slice(
 				transitions.matrix(right),
-				size,
-				size,
+				num_states,
+				num_states,
 			);
 
 			if right < num_leaves {
@@ -119,8 +119,8 @@ impl StateCalculator {
 				// leaf/internal
 				let left_value = values[left as usize] as usize;
 				let right_offset = offset!(right - num_leaves);
-				let partial_right = &partials
-					[right_offset..right_offset + size];
+				let partial_right = &partials[right_offset
+					..right_offset + num_states];
 
 				// SAFETY: all slices have length `size`
 				unsafe {
@@ -129,7 +129,7 @@ impl StateCalculator {
 						partial_right,
 						out,
 					);
-					for j in 0..size {
+					for j in 0..num_states {
 						*out.at_mut_u(j) *=
 							*transition_left.at(
 								j, left_value,
@@ -141,9 +141,9 @@ impl StateCalculator {
 				let left_offset = offset!(left - num_leaves);
 				let right_offset = offset!(right - num_leaves);
 				let partial_left = &partials
-					[left_offset..left_offset + size];
-				let partial_right = &partials
-					[right_offset..right_offset + size];
+					[left_offset..left_offset + num_states];
+				let partial_right = &partials[right_offset
+					..right_offset + num_states];
 
 				// SAFETY: all slices have length `size`
 				unsafe {
@@ -159,7 +159,7 @@ impl StateCalculator {
 					);
 					let out_ro = from_raw_parts(
 						out.as_ptr(),
-						size,
+						num_states,
 					);
 					vec_hadamard_u(out_ro, prod_right, out);
 				}
@@ -177,7 +177,7 @@ impl StateCalculator {
 
 		let root = *self.internals.last().unwrap();
 		let offset = offset!(root - num_leaves);
-		let partial_root = &partials[offset..offset + size];
+		let partial_root = &partials[offset..offset + num_states];
 
 		// SAFETY: both slices have length `size`
 		let prod = unsafe {
@@ -196,8 +196,8 @@ impl StateCalculator {
 		Ok(())
 	}
 
-	pub fn size(&self) -> usize {
-		self.size
+	pub fn num_states(&self) -> usize {
+		self.num_states
 	}
 
 	pub fn num_internals(&self) -> usize {
@@ -205,9 +205,11 @@ impl StateCalculator {
 	}
 
 	pub fn write_normalized(&self, index: usize, out: &mut [f64]) {
-		let offset = (index * 2 + self.edits.offset(index)) * self.size;
+		let offset = (index * 2 + self.edits.offset(index))
+			* self.num_states;
 		out.copy_from_slice(
-			&self.partials.as_slice()[offset..offset + self.size],
+			&self.partials.as_slice()
+				[offset..offset + self.num_states],
 		);
 
 		let sum: f64 = out.iter().sum();
@@ -233,13 +235,14 @@ impl StateCalculator {
 	pub fn new(size: usize, values: Vec<u8>, scale_ln: u32) -> Self {
 		let num_leaves = values.len();
 		let num_internals = num_leaves - 1;
+		let num_states = size;
 
 		let partials =
 			Buffer::<_, 32>::zeroed(size * num_internals * 2);
 		let scales = vec![false; num_internals * 2];
 
 		Self {
-			size,
+			num_states,
 			num_leaves: num_leaves as u32,
 
 			edits: EditBuf::new(num_internals),

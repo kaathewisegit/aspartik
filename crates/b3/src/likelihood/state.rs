@@ -148,7 +148,7 @@ impl StateLikelihood {
 
 impl StateLikelihood {
 	pub fn num_states(&self) -> usize {
-		self.calculator.lock().size()
+		self.calculator.lock().num_states()
 	}
 
 	pub fn num_internals(&self) -> usize {

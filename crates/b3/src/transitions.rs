@@ -6,18 +6,18 @@ use crate::{
 };
 
 pub struct Transitions {
-	size: usize,
+	num_states: usize,
 	data: SkSliceBuf<f64>,
 	frequencies: Box<[f64]>,
 }
 
 impl Transitions {
-	pub fn new(size: usize, len: usize) -> Self {
-		let data = SkSliceBuf::new(size * size, len);
-		let frequencies = vec![0.0; size].into_boxed_slice();
+	pub fn new(num_states: usize, len: usize) -> Self {
+		let data = SkSliceBuf::new(num_states * num_states, len);
+		let frequencies = vec![0.0; num_states].into_boxed_slice();
 
 		Self {
-			size,
+			num_states,
 			data,
 			frequencies,
 		}
@@ -29,15 +29,15 @@ impl Transitions {
 		substitution: &mut dyn SubstitutionModel,
 		clock_rate: impl Fn(u32) -> f64,
 	) -> Result<()> {
-		let size = self.size;
+		let num_states = self.num_states;
 		for edge in tree.edges_to_update() {
 			let time_length = tree.edge_length(edge);
 			let length = time_length * clock_rate(edge);
 
 			let m_ref = MatrixRef::from_slice_mut(
 				self.data.update(edge as usize),
-				size,
-				size,
+				num_states,
+				num_states,
 			);
 			substitution.write_transition(length, m_ref);
 		}
@@ -66,8 +66,7 @@ impl Transitions {
 
 	/// Write all transition matrices for `edges` to `dst`
 	pub fn write_matrices(&self, edges: &[u32], dst: &mut [f64]) {
-		let size = self.size;
-		let ms = size * size;
+		let ms = self.num_states * self.num_states;
 
 		let mut offset = 0;
 		for &edge in edges {
