@@ -23,6 +23,11 @@ def test_members():
     assert DNANucleotide.Gap == DNANucleotide("-")
 
 
+def test_hash():
+    assert hash(DNANucleotide.Adenine) == hash(DNANucleotide("A"))
+    assert hash(DNANucleotide.Gap) == hash(DNANucleotide("-"))
+
+
 def test_complement():
     assert DNANucleotide.Adenine.complement() == DNANucleotide.Thymine
     assert DNANucleotide.Cytosine.complement() == DNANucleotide.Guanine

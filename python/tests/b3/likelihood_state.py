@@ -13,14 +13,19 @@ from aspartik.b3.likelihoods import (
 from aspartik.b3.operators import NarrowExchange, SubtreeLeap, TreeScale
 from aspartik.b3.parameters import DatedTree, Real, RealVector
 from aspartik.b3.substitutions import GTR, GenericSubstitution
-from aspartik.data import TaxonSet
+from aspartik.data import DNANucleotide, TaxonSet
 from aspartik.data.msa import MSA
 from aspartik.distributions import Uniform
 from aspartik.rng import RNG
 
 NUM_SITES = 4
 NUM_STEPS = 500
-CODE = {"Adenine": 0, "Cytosine": 1, "Guanine": 2, "Thymine": 3}
+CODE = {
+    DNANucleotide.Adenine: 0,
+    DNANucleotide.Cytosine: 1,
+    DNANucleotide.Guanine: 2,
+    DNANucleotide.Thymine: 3,
+}
 
 # asymmetric rates, so that a col/row mix-up is visible
 FREQUENCIES = [0.1, 0.2, 0.3, 0.4]
@@ -28,7 +33,7 @@ RATES = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5]
 
 
 def site_values(msa: MSA, site: int) -> list[int]:
-    return [CODE[str(msa.sequence(i)[site])] for i in range(msa.num_sequences)]
+    return [CODE[msa.sequence(i)[site]] for i in range(msa.num_sequences)]
 
 
 @dataclass

@@ -45,6 +45,7 @@ use crate::seq::Character;
 		frozen,
 		eq,
 		str,
+		hash,
 	)
 )]
 pub enum DnaNucleotide {
