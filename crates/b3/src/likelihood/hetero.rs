@@ -1,24 +1,24 @@
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use fork_union::{SyncMutPtr, ThreadPool};
 use parking_lot::Mutex;
 use pyo3::prelude::*;
 
-use super::deduplicate;
+use super::{deduplicate, log_sum_exp};
 use crate::{
 	SkSliceBuf, Transitions,
 	calculator::{Calculator, CalculatorConfig},
 	clock::PyClock,
-	parameters::{Parameter, PyClassVector, PyDatedTree},
+	parameters::{Parameter, PyDatedTree},
 	substitution::Substitution,
 };
 use data::PyMsa;
+use picoarrow::array::{ArrayF64, ArrayFixedSizeList, NonNullable};
 use util::atomic::{MonotonicBool, MonotonicF64};
 
 #[pyclass(module = "aspartik.b3.likelihoods", frozen)]
 pub struct HeteroLikelihood {
 	calculators: Mutex<Vec<Box<dyn Calculator<f64> + Send + Sync>>>,
 
-	categories: Py<PyClassVector>,
 	substitutions: Mutex<Vec<Substitution>>,
 	clocks: Vec<Py<PyClock>>,
 	transitions: Mutex<Vec<Transitions>>,
@@ -42,7 +42,6 @@ impl HeteroLikelihood {
 	fn new(
 		msa: Py<PyMsa>,
 		tree: Py<PyDatedTree>,
-		categories: Py<PyClassVector>,
 		substitutions: Vec<Substitution>,
 		clocks: Vec<Py<PyClock>>,
 		calculator: CalculatorConfig,
@@ -51,6 +50,7 @@ impl HeteroLikelihood {
 			deduplicate(msa.get());
 
 		let num_categories = clocks.len();
+		ensure!(num_categories >= 2, "Needs 2 or more likelihoods");
 		let num_patterns = weights.len();
 		let likelihoods = SkSliceBuf::new(num_patterns, num_categories);
 
@@ -71,7 +71,6 @@ impl HeteroLikelihood {
 		let out = Self {
 			calculators: Mutex::new(calculators),
 
-			categories,
 			clocks,
 			substitutions: Mutex::new(substitutions),
 			transitions: Mutex::new(transitions),
@@ -99,8 +98,6 @@ impl HeteroLikelihood {
 		let mut transitions = self.transitions.lock();
 		let mut substitutions = self.substitutions.lock();
 
-		let categories = self.categories.get().inner();
-
 		for clock in &self.clocks {
 			let mut clock = clock.get().inner();
 			clock.update(&mut tree)?;
@@ -112,7 +109,7 @@ impl HeteroLikelihood {
 			}
 		}
 
-		if !tree.is_changed() && !categories.is_changed() {
+		if !tree.is_changed() {
 			self.last.store(self.cache.load());
 			return Ok(self.cache.load());
 		}
@@ -156,11 +153,14 @@ impl HeteroLikelihood {
 
 		let likelihoods = self.likelihoods.lock();
 		let num_patterns = likelihoods[0].len();
+		let num_categories = self.clocks.len();
 		let mut out = 0.0;
+		let mut sums = vec![0.0; num_categories];
 		for i in 0..num_patterns {
-			let category = categories[i] as usize;
-			let likelihood = likelihoods[category][i];
-			out += likelihood * f64::from(self.weights[i]);
+			for (c, sum) in sums.iter_mut().enumerate() {
+				*sum = likelihoods[c][i];
+			}
+			out += log_sum_exp(&sums) * f64::from(self.weights[i]);
 		}
 
 		self.last.store(out);
@@ -210,5 +210,39 @@ impl HeteroLikelihood {
 			self.launched_update.store(false);
 		}
 		Ok(())
+	}
+}
+
+impl HeteroLikelihood {
+	pub fn num_categories(&self) -> usize {
+		self.clocks.len()
+	}
+
+	pub fn num_patterns(&self) -> usize {
+		self.weights.len()
+	}
+
+	pub fn write_pattern_likelihoods(
+		&self,
+		array: &mut ArrayFixedSizeList<
+			ArrayFixedSizeList<ArrayF64<NonNullable>, NonNullable>,
+			NonNullable,
+		>,
+	) {
+		let likelihoods = self.likelihoods.lock();
+
+		array.push(|patterns| {
+			for pattern in 0..self.num_patterns() {
+				patterns.push(|values| {
+					for category in 0..self.num_categories()
+					{
+						values.push(likelihoods
+							[category][pattern]);
+					}
+				})
+				.expect("wrong number of categories");
+			}
+		})
+		.expect("wrong number of patterns");
 	}
 }

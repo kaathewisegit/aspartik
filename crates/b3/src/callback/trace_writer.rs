@@ -18,7 +18,7 @@ use std::{
 };
 
 use crate::{
-	likelihood::StateLikelihood,
+	likelihood::{HeteroLikelihood, StateLikelihood},
 	mcmc::Mcmc,
 	parameters::{
 		PyClassVector, PyDatedTree, PyIntVector, PyReal, PyRealVector,
@@ -29,6 +29,10 @@ use util::{py_call_method, seconds_since_unix};
 
 type NodePartials = ArrayFixedSizeList<ArrayF64<NonNullable>, NonNullable>;
 type PartialsArray = ArrayFixedSizeList<NodePartials, NonNullable>;
+type PatternLikelihoods =
+	ArrayFixedSizeList<ArrayF64<NonNullable>, NonNullable>;
+type PatternLikelihoodsArray =
+	ArrayFixedSizeList<PatternLikelihoods, NonNullable>;
 
 pub fn metadata() -> Vec<(String, String)> {
 	vec![
@@ -70,6 +74,10 @@ enum LoggedArray {
 	StateLikelihood {
 		likelihood: Py<StateLikelihood>,
 		array: PartialsArray,
+	},
+	HeteroLikelihood {
+		likelihood: Py<HeteroLikelihood>,
+		array: PatternLikelihoodsArray,
 	},
 }
 
@@ -162,6 +170,11 @@ impl Item {
 					array,
 				)?;
 			}
+			LoggedArray::HeteroLikelihood { likelihood, array } => {
+				likelihood
+					.get()
+					.write_pattern_likelihoods(array);
+			}
 		}
 
 		Ok(())
@@ -193,6 +206,9 @@ impl Item {
 					+ height.memory_size()
 			}
 			LoggedArray::StateLikelihood { array, .. } => {
+				array.memory_size()
+			}
+			LoggedArray::HeteroLikelihood { array, .. } => {
 				array.memory_size()
 			}
 		}
@@ -305,6 +321,25 @@ impl TraceWriter {
 							num_states,
 						),
 						num_internals,
+					),
+				}
+			} else if let Ok(likelihood) =
+				val.cast::<HeteroLikelihood>()
+			{
+				let num_patterns =
+					likelihood.get().num_patterns() as i32;
+				let num_categories =
+					likelihood.get().num_categories()
+						as i32;
+
+				LoggedArray::HeteroLikelihood {
+					likelihood: likelihood.clone().unbind(),
+					array: ArrayFixedSizeList::new(
+						ArrayFixedSizeList::new(
+							ArrayF64::new(),
+							num_categories,
+						),
+						num_patterns,
 					),
 				}
 			} else if let Ok(prior) = val.extract::<PyPrior>() {
@@ -454,6 +489,9 @@ impl TraceWriter {
 				LoggedArray::StateLikelihood {
 					array, ..
 				} => batch_arrays.push(array as &dyn Array),
+				LoggedArray::HeteroLikelihood {
+					array, ..
+				} => batch_arrays.push(array as &dyn Array),
 			}
 		}
 
@@ -495,6 +533,11 @@ impl TraceWriter {
 					height.clear();
 				}
 				LoggedArray::StateLikelihood {
+					array, ..
+				} => {
+					array.clear();
+				}
+				LoggedArray::HeteroLikelihood {
 					array, ..
 				} => {
 					array.clear();
@@ -549,6 +592,9 @@ fn items_to_fields(items: &[Item], fields: &mut Vec<Field>) {
 				)));
 			}
 			LoggedArray::StateLikelihood { array, .. } => {
+				fields.push(array.make_field(&item.name))
+			}
+			LoggedArray::HeteroLikelihood { array, .. } => {
 				fields.push(array.make_field(&item.name))
 			}
 		}

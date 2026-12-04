@@ -1,11 +1,15 @@
 import polars as pl
 import pytest
 
-from math import exp
+from math import exp, log
 
-from aspartik.b3 import MCMC, Clock
+from aspartik.b3 import MCMC, Calculator, Clock
 from aspartik.b3.callbacks import TraceWriter
-from aspartik.b3.likelihoods import CompoundLikelihood, StateLikelihood
+from aspartik.b3.likelihoods import (
+    CompoundLikelihood,
+    HeteroLikelihood,
+    StateLikelihood,
+)
 from aspartik.b3.operators import NarrowExchange, TreeScale
 from aspartik.b3.parameters import DatedTree, Real
 from aspartik.b3.substitutions import JC
@@ -120,3 +124,50 @@ def test_state_likelihood(rng: RNG, tmp_path, scale_ln: int):
             assert len(row[f"site{site}"]) == num_leaves - 1
             for got, want in zip(row[f"site{site}"], expected, strict=True):
                 assert got == pytest.approx(want, rel=1e-9, abs=1e-300)
+
+
+def test_hetero_likelihood(rng: RNG, tmp_path):
+    """`HeteroLikelihood` items record per-category pattern log likelihoods"""
+    path = tmp_path / "test.trace"
+    num_categories = 3
+
+    num_leaves = rng.random_int(4, 10)
+    msa = MSA.random(num_leaves, NUM_SITES, TaxonSet.ranged_ints(num_leaves), rng)
+    tree = DatedTree(msa.sequence_names(), rng)
+    likelihood = HeteroLikelihood(
+        msa=msa,
+        tree=tree,
+        substitutions=[JC() for _ in range(num_categories)],
+        clocks=[Clock.Strict(Real(1.0)) for _ in range(num_categories)],
+        calculator=Calculator.CPU(),
+    )
+    writer = TraceWriter({"het": likelihood}, path, every=EVERY)
+    mcmc = MCMC(
+        priors=[],
+        operators=[TreeScale(tree, Uniform(0, 1), rng), NarrowExchange(tree, rng)],
+        likelihood=likelihood,
+        callbacks=[writer],
+        rng=rng,
+    )
+    mcmc.run(NUM_STEPS)
+
+    trace = pl.read_ipc(path)
+    num_patterns = len(set(likelihood.sites_to_patterns))
+    assert trace.schema["het"] == pl.Array(
+        pl.Array(pl.Float64, num_categories), num_patterns
+    )
+    assert trace.height == NUM_STEPS // EVERY + 1
+
+    weights = [0] * num_patterns
+    for pattern in likelihood.sites_to_patterns:
+        weights[pattern] += 1
+
+    for row in trace.iter_rows(named=True):
+        # the full log likelihood is the log-sum-exp of the categories,
+        # summed over the patterns
+        expected = 0.0
+        for weight, values in zip(weights, row["het"], strict=True):
+            top = max(values)
+            lse = top + log(sum(exp(value - top) for value in values))
+            expected += weight * lse
+        assert row["likelihood"] == pytest.approx(expected, rel=1e-12, abs=1e-12)

@@ -1,5 +1,3 @@
-import polars as pl
-
 from math import inf
 
 from aspartik.b3 import MCMC, Calculator, Clock
@@ -19,7 +17,6 @@ from aspartik.b3.parameters import ClassVector, DatedTree, Real, RealVector, Roo
 from aspartik.b3.priors import Bound, Distribution, Monophyly, SymmetricDirichlet
 from aspartik.b3.substitutions import GTR
 from aspartik.b3.utils import run_from_cmdline
-from aspartik.b3.utils.heterotachy import pattern_probabilities, site_probabilities
 from aspartik.data.msa import MSA
 from aspartik.distributions import Exponential, Laplace, LogNormal, Normal, Uniform
 from aspartik.rng import RNG
@@ -35,7 +32,6 @@ N = 4
 
 rates = [RealVector.repeat(1, 6) for _ in range(N)]
 frequencies = [RealVector.repeat(0.25, 4) for _ in range(N)]
-categories = ClassVector(N, 845)
 clock_categories = [ClassVector(15, tree.num_nodes) for _ in range(N)]
 clock_locations = [Real(1e-5) for _ in range(N)]
 clock_scales = [Real(1 / 3) for _ in range(N)]
@@ -61,7 +57,6 @@ priors = [
 likelihood = HeteroLikelihood(
     msa=msa,
     tree=tree,
-    categories=categories,
     substitutions=[GTR(freqs, rate) for freqs, rate in zip(frequencies, rates)],
     clocks=[
         Clock.Relaxed(clock_cats, LogNormal(clock_location, clock_scale))
@@ -79,7 +74,6 @@ operators = [
     RootSlide(tree, Uniform(0, 1), rng, weight=3),
     SubtreeLeap(tree, Normal(0, 1), rng, weight=12 * N),
     FixedHeightSPR(tree, rng, weight=4 * N),
-    ClassvecFlip(categories, rng, weight=100),
     *(
         RandomWalk(clock_location, lower=-inf, window=10, rng=rng, weight=10)
         for clock_location in clock_locations
@@ -108,7 +102,7 @@ callbacks = [
             },
             **{f"rates:{i}": rate for i, rate in enumerate(rates)},
             **{f"frequencies:{i}": freqs for i, freqs in enumerate(frequencies)},
-            "categories": categories,
+            "likelihoods": likelihood,
             "tree": tree,
             "prior:root": priors[0],
         },
@@ -131,10 +125,3 @@ mcmc = MCMC(
 
 if __name__ == "__main__":
     run_from_cmdline(mcmc)
-
-    df = pl.read_ipc("target/heterotachy.trace")
-    df = df.slice(df.height // 2)
-    patterns = pattern_probabilities(df["categories"])
-    sites = site_probabilities(patterns, likelihood.sites_to_patterns)
-    sites.write_csv("target/heterotachy.siteprobs", separator="\t")
-    patterns.write_csv("target/heterotachy.patternprobs", separator="\t")

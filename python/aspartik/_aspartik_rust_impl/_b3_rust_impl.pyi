@@ -134,7 +134,6 @@ class HeteroLikelihood:
         self,
         msa: MSA,
         tree: DatedTree,
-        categories: ClassVector,
         substitutions: list[Substitution4],
         clocks: list[Clock],
         calculator: Calculator,
@@ -390,7 +389,7 @@ class Clock:
 class TraceWriter(Callback):
     def __init__(
         self,
-        items: Mapping[str, Parameter | Prior | StateLikelihood],
+        items: Mapping[str, Parameter | Prior | StateLikelihood | HeteroLikelihood],
         path: str,
         *,
         overwrite: bool = False,
