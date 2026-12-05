@@ -253,10 +253,10 @@ impl PyOperator {
 #[derive(Debug)]
 pub struct Scheduler {
 	operators: Vec<PyOperator>,
-	weights: Vec<f64>,
 	optimizer: Option<Py<PyAny>>,
 	optimize_every: usize,
 	statistics: Mutex<Statistics>,
+	index: Mutex<WeightedIndex<f64>>,
 }
 
 pub type OperatorStatistics = ResultStatistics;
@@ -340,12 +340,14 @@ impl Scheduler {
 			);
 		}
 
+		let index = WeightedIndex::new(&weights).unwrap();
+
 		Ok(Self {
 			operators,
-			weights,
 			optimizer,
 			optimize_every,
 			statistics: Statistics::new(num_operators).into(),
+			index: index.into(),
 		})
 	}
 
@@ -377,8 +379,7 @@ impl Scheduler {
 	}
 
 	pub fn random_operator_index(&self, rng: &mut Rng) -> usize {
-		let dist = WeightedIndex::new(&self.weights).unwrap();
-		dist.sample(rng)
+		self.index.lock().sample(rng)
 	}
 
 	pub fn finalize(
