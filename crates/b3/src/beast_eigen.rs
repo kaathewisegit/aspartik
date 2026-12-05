@@ -40,6 +40,7 @@ impl EigenDecomposition {
 
 const MACHINE_EPSILON: f64 = f64::EPSILON;
 
+#[derive(Debug, Clone)]
 pub struct DefaultEigenSystem {
 	state_count: usize,
 	eval: Vec<f64>,
@@ -55,9 +56,9 @@ impl DefaultEigenSystem {
 		let evali = vec![0.0; state_count];
 		Self {
 			state_count,
-			eval: Vec::new(),
-			evec: RowMatrix::empty(),
-			ievc: RowMatrix::empty(),
+			eval: vec![0.0; state_count],
+			evec: RowMatrix::zeroed(state_count, state_count),
+			ievc: RowMatrix::zeroed(state_count, state_count),
 			ordr,
 			evali,
 		}
@@ -69,9 +70,9 @@ impl DefaultEigenSystem {
 	) -> Result<EigenDecomposition, String> {
 		let n = self.state_count;
 
-		self.eval = vec![0.0; n];
-		self.evec = RowMatrix::zeroed(n, n);
-		self.ievc = RowMatrix::zeroed(n, n);
+		self.eval.fill(0.0);
+		self.evec.for_each_mut(|v| *v = 0.0);
+		self.ievc.for_each_mut(|v| *v = 0.0);
 
 		Self::elmhes(q_matrix, &mut self.ordr, n);
 		Self::eltran(q_matrix, &mut self.evec, &self.ordr, n);

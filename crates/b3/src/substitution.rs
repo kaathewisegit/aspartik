@@ -3,7 +3,10 @@ use pyo3::{exceptions::PyTypeError, prelude::*};
 
 use std::ops::{Deref, DerefMut};
 
-use crate::parameters::{Parameter, PyReal, PyRealVector};
+use crate::{
+	beast_eigen::DefaultEigenSystem,
+	parameters::{Parameter, PyReal, PyRealVector},
+};
 use computare_linalg::{Matrix, MatrixRef, RowMatrix, ops::gemm_u};
 use util::py_bail;
 
@@ -433,6 +436,8 @@ pub struct GTR {
 	q: M4,
 
 	has_changed: bool,
+
+	eigen_sys: DefaultEigenSystem,
 }
 
 #[pymethods]
@@ -455,6 +460,8 @@ impl GTR {
 			q: Default::default(),
 
 			has_changed: false,
+
+			eigen_sys: DefaultEigenSystem::new(4),
 		};
 		out.update_matrices();
 		out
@@ -472,6 +479,7 @@ impl GTR {
 			diag: self.diag,
 			q: self.q,
 			has_changed: self.has_changed,
+			eigen_sys: self.eigen_sys.clone(),
 		}
 	}
 
@@ -527,10 +535,8 @@ impl GTR {
 			}
 		}
 
-		let mut eigen_sys =
-			crate::beast_eigen::DefaultEigenSystem::new(4);
 		let decomposition =
-			eigen_sys.decompose_matrix(&mut gtr).unwrap();
+			self.eigen_sys.decompose_matrix(&mut gtr).unwrap();
 
 		self.p.as_flattened_mut()
 			.copy_from_slice(decomposition.get_eigen_vectors());
@@ -605,6 +611,8 @@ pub struct GenericSubstitution {
 	diag: RowMatrix<f64>,
 	scratch: RowMatrix<f64>,
 	has_changed: bool,
+
+	eigen_sys: DefaultEigenSystem,
 }
 
 #[pymethods]
@@ -631,6 +639,7 @@ impl GenericSubstitution {
 			diag: RowMatrix::zeroed(n, n),
 			scratch: RowMatrix::zeroed(n, n),
 			has_changed: false,
+			eigen_sys: DefaultEigenSystem::new(n),
 		};
 		out.update_matrices()?;
 		Ok(out)
@@ -648,6 +657,7 @@ impl GenericSubstitution {
 			diag: self.diag.clone(),
 			scratch: self.scratch.clone(),
 			has_changed: self.has_changed,
+			eigen_sys: self.eigen_sys.clone(),
 		}
 	}
 
@@ -686,12 +696,10 @@ impl GenericSubstitution {
 
 		q.for_each_mut(|el| *el /= scale);
 
-		let mut eigen_sys =
-			crate::beast_eigen::DefaultEigenSystem::new(n);
 		let decomposition =
-			eigen_sys.decompose_matrix(&mut q).map_err(|e| {
-				anyhow!("eigen decomposition failed: {e}")
-			})?;
+			self.eigen_sys.decompose_matrix(&mut q).map_err(
+				|e| anyhow!("eigen decomposition failed: {e}"),
+			)?;
 
 		self.p.as_slice_mut()
 			.copy_from_slice(decomposition.get_eigen_vectors());
