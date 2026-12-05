@@ -20,6 +20,9 @@ pub struct Cpu4Calculator {
 	/// Children of `internals`
 	children: Vec<[u32; 2]>,
 
+	matrices: Vec<[[f64; 4]; 4]>,
+	transitions: Vec<[[f64; 5]; 4]>,
+
 	samples: Vec<u8>,
 	/// 32-bit alignment for aligned loads into YMM registers.
 	partials: Buffer<[f64; 4], 32>,
@@ -50,24 +53,25 @@ impl Calculator<f64> for Cpu4Calculator {
 			*transitions.frequencies().as_array::<4>().unwrap();
 
 		tree.partials_lists(&mut self.internals, &mut self.children);
-		let mut matrices = vec![[[0.0; 4]; 4]; self.children.len() * 2];
+		let num_matrices = self.children.len() * 2;
+		self.matrices.resize(num_matrices, [[0.0; 4]; 4]);
+		self.transitions.resize(num_matrices, [[0.0; 5]; 4]);
 		transitions.write_matrices(
 			cast_slice(&self.children),
-			cast_slice_mut(&mut matrices),
+			cast_slice_mut(&mut self.matrices),
 		);
-		let tms: Vec<[[f64; 5]; 4]> = matrices
-			.into_iter()
-			.map(|matrix| {
-				matrix.map(|row| {
-					let [a, c, g, t] = row;
-					[a, c, g, t, 1.0]
-				})
-			})
-			.collect();
+		for (tms, matrix) in
+			self.transitions.iter_mut().zip(&self.matrices)
+		{
+			for (row, source) in tms.iter_mut().zip(matrix) {
+				let [a, c, g, t] = *source;
+				*row = [a, c, g, t, 1.0];
+			}
+		}
 
 		self.set_selectors();
 
-		unsafe { propose(self, &tms, frequencies) }
+		unsafe { propose(self, frequencies) }
 
 		for (likelihood, scale) in
 			self.likelihoods.iter_mut().zip(&self.scale_sums)
@@ -152,6 +156,8 @@ impl Cpu4Calculator {
 
 			internals: Vec::new(),
 			children: Vec::new(),
+			matrices: Vec::with_capacity(num_internals * 2),
+			transitions: Vec::with_capacity(num_internals * 2),
 
 			samples,
 			partials,
@@ -175,13 +181,13 @@ impl Cpu4Calculator {
 #[rustfmt::skip]
 unsafe fn propose(
 	state: &mut Cpu4Calculator,
-	transitions: &[[[f64; 5]; 4]],
 	frequencies: [f64; 4],
 ) {unsafe {
 	let num_patterns = state.num_patterns;
 	let selectors = &state.selectors;
 	let internals = &state.internals;
 	let children = &state.children;
+	let transitions = &state.transitions;
 	let samples = state.samples.as_ptr();
 	let partials = state.partials.as_mut_ptr();
 
