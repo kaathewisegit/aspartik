@@ -3,12 +3,13 @@ from __future__ import annotations
 from collections.abc import Buffer, Hashable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
+from math import inf
 from typing import Optional, Sized, SupportsFloat
 
 from ..b3 import Callback, Operator, Prior, TunableOperator
 from ..b3.likelihoods import Likelihood
 from ..b3.optimizers import Optimizer
-from ..b3.parameters import Node, Parameter, Scalable
+from ..b3.parameters import MRCA, Node, Parameter, Root, Scalable
 from ..b3.substitutions import Substitution4
 from ..data import TaxonSet
 from ..data.msa import MSA
@@ -237,6 +238,26 @@ class ClassvecFlip(Operator):
     def propose(self) -> Proposal: ...
     def set_tuning(self, parameter: float) -> None: ...
     def get_tuning(self) -> float: ...
+
+@dataclass
+class Bound(Prior):
+    param: Real | RealVector
+    lower: float = 0.0
+    upper: float = inf
+
+    # Prior
+    def probability(self) -> float: ...
+    def is_changed(self) -> bool: ...
+
+@dataclass
+class Distribution(Prior):
+    param: Real | Root | MRCA | RealVector
+    distribution: Continuous
+    """Distribution against which the parameter prior is calculated."""
+
+    # Prior
+    def probability(self) -> float: ...
+    def is_changed(self) -> bool: ...
 
 @dataclass
 class SymmetricDirichlet(Prior):
