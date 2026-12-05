@@ -69,7 +69,7 @@ impl Calculator<f64> for Cpu4Calculator {
 
 		self.set_selectors();
 
-		unsafe { propose(self, frequencies) }
+		unsafe { calculate(self, frequencies) };
 
 		for (likelihood, scale) in
 			self.likelihoods.iter_mut().zip(&self.scale_sums)
@@ -176,158 +176,316 @@ impl Cpu4Calculator {
 }
 
 #[inline(never)]
-#[rustfmt::skip]
-unsafe fn propose(
-	state: &mut Cpu4Calculator,
-	frequencies: [f64; 4],
-) {unsafe {
-	let num_patterns = state.num_patterns;
-	let selectors = &state.selectors;
-	let internals = &state.internals;
-	let children = &state.children;
-	let transitions = &state.matrices;
-	let samples = state.samples.as_ptr();
-	let partials = state.partials.as_mut_ptr();
-
-	let partials_sync = SyncMutPtr::new(partials);
-	let samples_sync = SyncConstPtr::new(samples);
-	let scale_sums_sync = SyncMutPtr::new(state.scale_sums.as_mut_ptr());
-	let scales_sync = SyncMutPtr::new(state.scales.as_mut_ptr());
-
-	macro_rules! offset {
-		($index:expr) => {{
-			let index = $index as usize;
-			let ptr = selectors.offset_unchecked(index);
-			(index * 2 + ptr) * num_patterns
-		}};
-	}
-	macro_rules! offset_old {
-		($index:expr) => {{
-			let index = $index as usize;
-			let ptr = selectors.offset_other_unchecked(index);
-			(index * 2 + ptr) * num_patterns
-		}};
+unsafe fn calculate(state: &mut Cpu4Calculator, frequencies: [f64; 4]) {
+	#[cfg(target_arch = "x86_64")]
+	if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
+		// SAFETY: the feature is detected above
+		return unsafe { avx::propose(state, frequencies) };
 	}
 
-	let _ = state.pool.for_slices(num_patterns, |prong, count| {
-	let start = prong.task_index;
+	// SAFETY: baseline code has no feature requirements
+	unsafe { baseline::propose(state, frequencies) }
+}
 
-	let partials = partials_sync.as_ptr();
-	let samples = samples_sync.as_ptr();
-	let scale_sums = scale_sums_sync.as_ptr();
-	let scales = scales_sync.as_ptr();
+// Feature-specific instantiaton
+macro_rules! kernels {
+	($(#[$feat:meta])* mod $module:ident) => {
+mod $module {
+	use super::*;
 
-	for (i, &internal) in internals.iter().enumerate() {
-		let [left, right] = children[i];  // left < right
-		let partials_internal = partials.add(offset!(internal - state.num_leaves) + start);
+	$(#[$feat])*
+	#[inline(never)]
+	#[rustfmt::skip]
+	pub(super) unsafe fn propose(
+		state: &mut Cpu4Calculator,
+		frequencies: [f64; 4],
+	) {unsafe {
+		let num_patterns = state.num_patterns;
+		let selectors = &state.selectors;
+		let internals = &state.internals;
+		let children = &state.children;
+		let transitions = &state.matrices;
+		let samples = state.samples.as_ptr();
+		let partials = state.partials.as_mut_ptr();
 
-		let transition_left = &transitions[i * 2];
-		let transition_right = &transitions[i * 2 + 1];
+		let partials_sync = SyncMutPtr::new(partials);
+		let samples_sync = SyncConstPtr::new(samples);
+		let scale_sums_sync = SyncMutPtr::new(state.scale_sums.as_mut_ptr());
+		let scales_sync = SyncMutPtr::new(state.scales.as_mut_ptr());
 
-		let scales_new = scales.add(offset!(internal - state.num_leaves) + start);
-		let scales_old = scales.add(offset_old!(internal - state.num_leaves) + start);
+		macro_rules! offset {
+			($index:expr) => {{
+				let index = $index as usize;
+				let ptr = selectors.offset_unchecked(index);
+				(index * 2 + ptr) * num_patterns
+			}};
+		}
+		macro_rules! offset_old {
+			($index:expr) => {{
+				let index = $index as usize;
+				let ptr = selectors.offset_other_unchecked(index);
+				(index * 2 + ptr) * num_patterns
+			}};
+		}
 
-		if right < state.num_leaves { // both are children
-			let samples_left = samples.add(left as usize * num_patterns + start);
-			let samples_right = samples.add(right as usize * num_patterns + start);
+		let _ = state.pool.for_slices(num_patterns, |prong, count| {
+			let start = prong.task_index;
 
-			calc_sample_sample(
-				count,
-				partials_internal,
-				samples_left,
-				samples_right,
-				transition_left,
-				transition_right,
+			let partials = partials_sync.as_ptr();
+			let samples = samples_sync.as_ptr();
+			let scale_sums = scale_sums_sync.as_ptr();
+			let scales = scales_sync.as_ptr();
 
-				scales_new,
-				scales_old,
-				scale_sums.add(start),
-			);
-		} else if left < state.num_leaves && right >= state.num_leaves {
-			let samples_left = samples.add(left as usize * num_patterns + start);
-			let partials_right = partials.add(offset!(right - state.num_leaves) + start);
+			for (i, &internal) in internals.iter().enumerate() {
+				let [left, right] = children[i];  // left < right
+				let partials_internal = partials.add(offset!(internal - state.num_leaves) + start);
 
-			calc_sample_partial(
-				count,
-				partials_internal,
-				samples_left,
-				partials_right,
-				transition_left,
-				transition_right,
+				let transition_left = &transitions[i * 2];
+				let transition_right = &transitions[i * 2 + 1];
 
-				scales_new,
-				scales_old,
-				scale_sums.add(start),
-				state.scale_threshold,
-				state.scale_mult,
-			);
-		} else {
-			let partials_left = partials.add(offset!(left - state.num_leaves) + start);
-			let partials_right = partials.add(offset!(right - state.num_leaves) + start);
+				let scales_new = scales.add(offset!(internal - state.num_leaves) + start);
+				let scales_old = scales.add(offset_old!(internal - state.num_leaves) + start);
 
-			calc_partial_partial(
-				count,
-				partials_internal,
-				partials_left,
-				partials_right,
-				transition_left,
-				transition_right,
+				if right < state.num_leaves { // both are children
+					let samples_left = samples.add(left as usize * num_patterns + start);
+					let samples_right = samples.add(right as usize * num_patterns + start);
 
-				scales_new,
-				scales_old,
-				scale_sums.add(start),
-				state.scale_threshold,
-				state.scale_mult,
-			);
+					calc_sample_sample(
+						count,
+						partials_internal,
+						samples_left,
+						samples_right,
+						transition_left,
+						transition_right,
+
+						scales_new,
+						scales_old,
+						scale_sums.add(start),
+					);
+				} else if left < state.num_leaves && right >= state.num_leaves {
+					let samples_left = samples.add(left as usize * num_patterns + start);
+					let partials_right = partials.add(offset!(right - state.num_leaves) + start);
+
+					calc_sample_partial(
+						count,
+						partials_internal,
+						samples_left,
+						partials_right,
+						transition_left,
+						transition_right,
+
+						scales_new,
+						scales_old,
+						scale_sums.add(start),
+						state.scale_threshold,
+						state.scale_mult,
+					);
+				} else {
+					let partials_left = partials.add(offset!(left - state.num_leaves) + start);
+					let partials_right = partials.add(offset!(right - state.num_leaves) + start);
+
+					calc_partial_partial(
+						count,
+						partials_internal,
+						partials_left,
+						partials_right,
+						transition_left,
+						transition_right,
+
+						scales_new,
+						scales_old,
+						scale_sums.add(start),
+						state.scale_threshold,
+						state.scale_mult,
+					);
+				}
+			}
+
+		});
+
+		let root = *internals.last().unwrap();
+		let partials_root = partials.add(offset!(root - state.num_leaves));
+
+		for i in 0..num_patterns {
+			let partial = partials_root.add(i).read();
+			let prod: [f64; 4] = hadamard(&partial, &frequencies);
+			state.likelihoods[i] = sum(&prod).ln();
+		}
+	}}
+
+	#[rustfmt::skip]
+	$(#[$feat])*
+	unsafe fn calc_sample_sample(
+		num_patterns: usize,
+		partials: *mut [f64; 4],
+		samples_left: *const u8,
+		samples_right: *const u8,
+		transition_left: &[[f64; 4]; 4],
+		transition_right: &[[f64; 4]; 4],
+
+		scales: *mut bool,
+		scales_old: *mut bool,
+		scale_sums: *mut u32,
+	) {unsafe {
+		let tl = *transition_left;
+		let tr = *transition_right;
+
+		for i in 0..num_patterns {
+			let sample_left = samples_left.add(i).read() as usize;
+			let sample_right = samples_right.add(i).read() as usize;
+
+			let (left, right) = pick(&tl, sample_left, &tr, sample_right);
+
+			let scales_old = scales_old.add(i).read();
+			if scales_old {
+				*scale_sums.add(i) -= 1;
+			}
+			scales.add(i).write(false);
+
+			let out = partials.add(i);
+			for j in 0..4 {
+				(*out)[j] = left[j] * right[j];
+			}
+		}
+	}}
+
+	#[rustfmt::skip]
+	$(#[$feat])*
+	unsafe fn calc_sample_partial(
+		num_patterns: usize,
+		partials: *mut [f64; 4],
+		samples_left: *const u8,
+		partials_right: *const [f64; 4],
+		transition_left: &[[f64; 4]; 4],
+		transition_right: &[[f64; 4]; 4],
+
+		scales: *mut bool,
+		scales_old: *mut bool,
+		scale_sums: *mut u32,
+		threshold: f64,
+		mult: f64,
+	) { unsafe {
+		let tl = *transition_left;
+		let tr = *transition_right;
+
+		for i in 0..num_patterns {
+			let sample_left = samples_left.add(i).read() as usize;
+			let partial_right = partials_right.add(i).read();
+
+			let mut res_r = [0.0; 4];
+			for row in 0..4 {
+				for col in 0..4 {
+					res_r[row] += tr[row][col] * partial_right[col];
+				}
+			}
+
+			let mut prod = [0.0; 4];
+			let sample_col = if sample_left == 4 {
+				[1.0; 4]
+			} else {
+				[tl[0][sample_left], tl[1][sample_left], tl[2][sample_left], tl[3][sample_left]]
+			};
+			for j in 0..4 {
+				prod[j] = sample_col[j] * res_r[j];
+			}
+
+			scale(i, &mut prod, scales, scales_old, scale_sums, threshold, mult);
+
+			partials.add(i).write(prod);
+		}
+	}}
+
+	#[rustfmt::skip]
+	$(#[$feat])*
+	unsafe fn calc_partial_partial(
+		num_patterns: usize,
+		partials: *mut [f64; 4],
+		partials_left: *const [f64; 4],
+		partials_right: *const [f64; 4],
+		transition_left: &[[f64; 4]; 4],
+		transition_right: &[[f64; 4]; 4],
+
+		scales: *mut bool,
+		scales_old: *mut bool,
+		scale_sums: *mut u32,
+		threshold: f64,
+		mult: f64,
+	) {unsafe {
+		let tl = *transition_left;
+		let tr = *transition_right;
+
+		for i in 0..num_patterns {
+			let mut res_l = [0.0; 4];
+			let mut res_r = [0.0; 4];
+
+			let partial_left = partials_left.add(i).read();
+			let partial_right = partials_right.add(i).read();
+
+			for row in 0..4 {
+				for col in 0..4 {
+					res_l[row] += tl[row][col] * partial_left[col];
+					res_r[row] += tr[row][col] * partial_right[col];
+				}
+			}
+
+			let mut prod = [0.0; 4];
+			for j in 0..4 {
+				prod[j] = res_l[j] * res_r[j];
+			}
+
+			scale(i, &mut prod, scales, scales_old, scale_sums, threshold, mult);
+
+			partials.add(i).write(prod);
+		}
+	}}
+
+	#[inline]
+	$(#[$feat])*
+	unsafe fn scale(
+		i: usize,
+		prod: &mut [f64; 4],
+		scales: *mut bool,
+		scales_old: *mut bool,
+		scale_sums: *mut u32,
+		threshold: f64,
+		mult: f64,
+	) {
+		unsafe {
+			let old_scale = scales_old.add(i).read();
+			if prod[0] < threshold
+				&& prod[1] < threshold
+				&& prod[2] < threshold
+				&& prod[3] < threshold
+			{
+				for el in prod {
+					*el *= mult;
+				}
+				if !old_scale {
+					*scale_sums.add(i) += 1;
+				}
+				*scales.add(i) = true;
+			} else {
+				if old_scale {
+					*scale_sums.add(i) -= 1;
+				}
+				*scales.add(i) = false;
+			}
 		}
 	}
+}
+	};
+}
 
-	});
+kernels! {
+	mod baseline
+}
 
-	let root = *internals.last().unwrap();
-	let partials_root = partials.add(offset!(root - state.num_leaves));
-
-	for i in 0..num_patterns {
-		let partial = partials_root.add(i).read();
-		let prod: [f64; 4] = hadamard(&partial, &frequencies);
-		state.likelihoods[i] = sum(&prod).ln();
-	}
-}}
-
-#[rustfmt::skip]
-unsafe fn calc_sample_sample(
-	num_patterns: usize,
-	partials: *mut [f64; 4],
-	samples_left: *const u8,
-	samples_right: *const u8,
-	transition_left: &[[f64; 4]; 4],
-	transition_right: &[[f64; 4]; 4],
-
-	scales: *mut bool,
-	scales_old: *mut bool,
-	scale_sums: *mut u32,
-) {unsafe {
-	let tl = *transition_left;
-	let tr = *transition_right;
-
-	for i in 0..num_patterns {
-		let sample_left = samples_left.add(i).read() as usize;
-		let sample_right = samples_right.add(i).read() as usize;
-
-		let (left, right) = pick(&tl, sample_left, &tr, sample_right);
-
-		let scales_old = scales_old.add(i).read();
-		if scales_old {
-			*scale_sums.add(i) -= 1;
-		}
-		scales.add(i).write(false);
-
-		let out = partials.add(i);
-		for j in 0..4 {
-			(*out)[j] = left[j] * right[j];
-		}
-	}
-}}
+#[cfg(target_arch = "x86_64")]
+kernels! {
+	// SAFETY: only entered after a runtime feature check in `propagate`.
+	#[target_feature(enable = "avx2,fma")]
+	mod avx
+}
 
 /// Columns of the transition matrices for the given samples
 ///
@@ -360,126 +518,6 @@ fn pick(
 		]
 	};
 	(left, right)
-}
-
-#[rustfmt::skip]
-unsafe fn calc_sample_partial(
-	num_patterns: usize,
-	partials: *mut [f64; 4],
-	samples_left: *const u8,
-	partials_right: *const [f64; 4],
-	transition_left: &[[f64; 4]; 4],
-	transition_right: &[[f64; 4]; 4],
-
-	scales: *mut bool,
-	scales_old: *mut bool,
-	scale_sums: *mut u32,
-	threshold: f64,
-	mult: f64,
-) { unsafe {
-	let tl = *transition_left;
-	let tr = *transition_right;
-
-	for i in 0..num_patterns {
-		let sample_left = samples_left.add(i).read() as usize;
-		let partial_right = partials_right.add(i).read();
-
-		let mut res_r = [0.0; 4];
-		for row in 0..4 {
-			for col in 0..4 {
-				res_r[row] += tr[row][col] * partial_right[col];
-			}
-		}
-
-		let mut prod = [0.0; 4];
-		let sample_col = if sample_left == 4 {
-			[1.0; 4]
-		} else {
-			[tl[0][sample_left], tl[1][sample_left], tl[2][sample_left], tl[3][sample_left]]
-		};
-		for j in 0..4 {
-			prod[j] = sample_col[j] * res_r[j];
-		}
-
-		scale(i, &mut prod, scales, scales_old, scale_sums, threshold, mult);
-
-		partials.add(i).write(prod);
-	}
-}}
-
-#[rustfmt::skip]
-unsafe fn calc_partial_partial(
-	num_patterns: usize,
-	partials: *mut [f64; 4],
-	partials_left: *const [f64; 4],
-	partials_right: *const [f64; 4],
-	transition_left: &[[f64; 4]; 4],
-	transition_right: &[[f64; 4]; 4],
-
-	scales: *mut bool,
-	scales_old: *mut bool,
-	scale_sums: *mut u32,
-	threshold: f64,
-	mult: f64,
-) {unsafe {
-	let tl = *transition_left;
-	let tr = *transition_right;
-
-	for i in 0..num_patterns {
-		let mut res_l = [0.0; 4];
-		let mut res_r = [0.0; 4];
-
-		let partial_left = partials_left.add(i).read();
-		let partial_right = partials_right.add(i).read();
-
-		for row in 0..4 {
-			for col in 0..4 {
-				res_l[row] += tl[row][col] * partial_left[col];
-				res_r[row] += tr[row][col] * partial_right[col];
-			}
-		}
-
-		let mut prod = [0.0; 4];
-		for j in 0..4 {
-			prod[j] = res_l[j] * res_r[j];
-		}
-
-		scale(i, &mut prod, scales, scales_old, scale_sums, threshold, mult);
-
-		partials.add(i).write(prod);
-	}
-}}
-
-unsafe fn scale(
-	i: usize,
-	prod: &mut [f64; 4],
-	scales: *mut bool,
-	scales_old: *mut bool,
-	scale_sums: *mut u32,
-	threshold: f64,
-	mult: f64,
-) {
-	unsafe {
-		let old_scale = scales_old.add(i).read();
-		if prod[0] < threshold
-			&& prod[1] < threshold
-			&& prod[2] < threshold
-			&& prod[3] < threshold
-		{
-			for el in prod {
-				*el *= mult;
-			}
-			if !old_scale {
-				*scale_sums.add(i) += 1;
-			}
-			*scales.add(i) = true;
-		} else {
-			if old_scale {
-				*scale_sums.add(i) -= 1;
-			}
-			*scales.add(i) = false;
-		}
-	}
 }
 
 fn hadamard(a: &[f64; 4], b: &[f64; 4]) -> [f64; 4] {
