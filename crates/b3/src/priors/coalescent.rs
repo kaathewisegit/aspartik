@@ -1,5 +1,5 @@
 use anyhow::Result;
-use bytemuck::cast_vec;
+use bytemuck::cast_slice;
 use parking_lot::Mutex;
 use pyo3::prelude::*;
 
@@ -9,6 +9,8 @@ use crate::parameters::{DatedTree, Node, PyDatedTree, PyReal};
 pub struct Intervals {
 	state: Vec<(Node, f64)>,
 	state_backup: Vec<(Node, f64)>,
+
+	changed: Vec<u32>,
 }
 
 impl Intervals {
@@ -18,6 +20,7 @@ impl Intervals {
 		let mut out = Self {
 			state_backup: Vec::new(),
 			state,
+			changed: Vec::new(),
 		};
 		out.rebuild(tree);
 		out.state_backup.clone_from(&out.state);
@@ -38,16 +41,17 @@ impl Intervals {
 	}
 
 	pub fn update(&mut self, tree: &DatedTree) {
-		let changed = tree.changed_height_nodes();
-		if changed.len() > 5 {
+		let changed_slice = tree.changed_height_nodes();
+		if changed_slice.len() > 5 {
 			self.rebuild(tree);
 			return;
 		}
-		let mut changed: Vec<_> =
-			changed.iter().map(|n| *n as u32).collect();
+		let changed = &mut self.changed;
+		changed.clear();
+		changed.extend(changed_slice.iter().map(|n| *n as u32));
 		changed.sort_unstable();
 		changed.dedup();
-		let changed = cast_vec::<u32, Node>(changed);
+		let changed = cast_slice::<u32, Node>(changed);
 
 		for node in changed.iter().copied() {
 			let idx = self
@@ -60,7 +64,7 @@ impl Intervals {
 			self.state.remove(idx);
 		}
 
-		for node in changed {
+		for &node in changed {
 			let height = tree.height_of(node);
 
 			let idx = self
