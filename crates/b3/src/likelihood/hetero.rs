@@ -51,6 +51,10 @@ impl HeteroLikelihood {
 
 		let num_categories = clocks.len();
 		ensure!(num_categories >= 2, "Needs 2 or more likelihoods");
+		ensure!(
+			num_categories <= 32,
+			"Supports no more than 32 likelihoods"
+		);
 		let num_patterns = weights.len();
 		let likelihoods = SkSliceBuf::new(num_patterns, num_categories);
 
@@ -114,53 +118,49 @@ impl HeteroLikelihood {
 			return Ok(self.cache.load());
 		}
 
-		if tree.is_changed() {
-			for ((transition, clock), substitution) in transitions
-				.iter_mut()
-				.zip(&self.clocks)
-				.zip(substitutions.iter_mut())
-			{
-				let clock = clock.get().inner();
-				transition.update(
-					&mut tree,
-					&mut **substitution,
-					|edge| clock.get_rate(edge),
-				)?;
-			}
-
-			self.launched_update.store(true);
-
-			let calculators = &mut *self.calculators.lock();
-			let calc_ptr =
-				SyncMutPtr::new(calculators.as_mut_ptr());
-
-			self.pool.lock().for_n(self.clocks.len(), |prong| {
-				let i = prong.task_index;
-				let transition = &transitions[i];
-
-				// SAFETY: `i` is less thant `calculator.len()`,
-				// all accesses will be disjoint due to `for_n`.
-				let calculator =
-					unsafe { &mut *calc_ptr.get(i) };
-
-				calculator.propose(&tree, transition).unwrap();
-				let mut likelihoods = self.likelihoods.lock();
-				likelihoods.update(i).copy_from_slice(
-					calculator.likelihoods(),
-				);
-			});
+		for ((transition, clock), substitution) in transitions
+			.iter_mut()
+			.zip(&self.clocks)
+			.zip(substitutions.iter_mut())
+		{
+			let clock = clock.get().inner();
+			transition.update(
+				&mut tree,
+				&mut **substitution,
+				|edge| clock.get_rate(edge),
+			)?;
 		}
+
+		self.launched_update.store(true);
+
+		let calculators = &mut *self.calculators.lock();
+		let calc_ptr = SyncMutPtr::new(calculators.as_mut_ptr());
+
+		self.pool.lock().for_n(self.clocks.len(), |prong| {
+			let i = prong.task_index;
+			let transition = &transitions[i];
+
+			// SAFETY: `i` is less thant `calculator.len()`,
+			// all accesses will be disjoint due to `for_n`.
+			let calculator = unsafe { &mut *calc_ptr.get(i) };
+
+			calculator.propose(&tree, transition).unwrap();
+			let mut likelihoods = self.likelihoods.lock();
+			likelihoods
+				.update(i)
+				.copy_from_slice(calculator.likelihoods());
+		});
 
 		let likelihoods = self.likelihoods.lock();
 		let num_patterns = likelihoods[0].len();
 		let num_categories = self.clocks.len();
 		let mut out = 0.0;
-		let mut sums = vec![0.0; num_categories];
+		let sums = &mut [0.0; 32][..num_categories];
 		for i in 0..num_patterns {
 			for (c, sum) in sums.iter_mut().enumerate() {
 				*sum = likelihoods[c][i];
 			}
-			out += log_sum_exp(&sums) * f64::from(self.weights[i]);
+			out += log_sum_exp(sums) * f64::from(self.weights[i]);
 		}
 
 		self.last.store(out);
