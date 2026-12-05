@@ -10,7 +10,7 @@ def print_operator_stats(mcmc: MCMC) -> None:
     )
     print("-" * 80)
 
-    for operator, results, _, _ in mcmc.operator_statistics:
+    for operator, results, _, _, _ in mcmc.operator_statistics:
         (
             aborts,
             prior_rejects,
@@ -40,11 +40,11 @@ def print_operator_stats(mcmc: MCMC) -> None:
 
 def print_operator_timings(mcmc: MCMC) -> None:
     print(
-        f"{'Operator': <20}{'propose avg μs': >20}{'likelihood avg μs': >20}{'total μs': >20}"
+        f"{'Operator': <20}{'propose': >15}{'prior': >15}{'likelihood': >15}{'total': >15}"
     )
     print("-" * 80)
 
-    for operator, results, propose, likelihood in mcmc.operator_statistics:
+    for operator, results, propose, prior, likelihood in mcmc.operator_statistics:
         (
             _aborts,
             prior_rejects,
@@ -55,14 +55,18 @@ def print_operator_timings(mcmc: MCMC) -> None:
 
         if accepts + rejects > 0:
             propose = (propose / (prior_rejects + accepts + rejects)).microseconds
+            prior = (prior / (prior_rejects + accepts + rejects)).microseconds
             likelihood = (likelihood / (accepts + rejects)).microseconds
         else:
             propose = nan
+            prior = nan
             likelihood = nan
 
-        total = propose + likelihood
+        total = propose + prior + likelihood
 
-        print(f"{name: <20}{propose: >20.0f}{likelihood: >20.0f}{total: >20.0f}")
+        print(
+            f"{name: <20}{propose: >15.0f}{prior: >15.0f}{likelihood: >15.0f}{total: >15.0f}"
+        )
 
 
 def run_from_cmdline(mcmc: MCMC, default_length: int = 100_000):

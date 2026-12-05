@@ -328,7 +328,8 @@ impl Mcmc {
 			Proposal(ratio) => ratio,
 		};
 
-		let prior = self.prior(py)?;
+		let (prior, time) = time! { self.prior(py)? };
+		self.scheduler.record_prior_duration(operator_index, time);
 		// The proposal will be rejected regardless of likelihood
 		if prior == f64::NEG_INFINITY {
 			return Ok(PriorReject);

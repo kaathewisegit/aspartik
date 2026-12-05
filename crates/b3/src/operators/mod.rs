@@ -297,6 +297,7 @@ impl IndexMut<StepResult> for ResultStatistics {
 struct Statistics {
 	results: Vec<OperatorStatistics>,
 	propose: Vec<Duration>,
+	prior: Vec<Duration>,
 	likelihood: Vec<Duration>,
 }
 
@@ -305,6 +306,7 @@ impl Statistics {
 		Self {
 			results: vec![ResultStatistics::default(); len],
 			propose: vec![Duration::default(); len],
+			prior: vec![Duration::default(); len],
 			likelihood: vec![Duration::default(); len],
 		}
 	}
@@ -431,6 +433,11 @@ impl Scheduler {
 		statistics.likelihood[index] += duration;
 	}
 
+	pub fn record_prior_duration(&self, index: usize, duration: Duration) {
+		let mut statistics = self.statistics.lock();
+		statistics.prior[index] += duration;
+	}
+
 	pub fn statistics(&self) -> Vec<OperatorStatistics> {
 		self.statistics.lock().results.clone()
 	}
@@ -444,6 +451,7 @@ impl Scheduler {
 			let copy = self.operators[i].inner.clone_ref(py);
 			let results = &statistics.results[i];
 			let propose = statistics.propose[i];
+			let prior = statistics.prior[i];
 			let likelihood = statistics.likelihood[i];
 
 			let tuple = (
@@ -455,6 +463,7 @@ impl Scheduler {
 					results.rejects,
 				),
 				propose,
+				prior,
 				likelihood,
 			)
 				.into_pyobject(py)?;
