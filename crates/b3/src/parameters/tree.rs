@@ -385,14 +385,8 @@ impl DatedTree {
 		self.updated_propagatons.set_all_on();
 	}
 
-	pub fn edges_to_update(&self) -> Vec<u32> {
-		let mut out = Vec::new();
-		for edge in self.edges() {
-			if self.is_edge_updated(edge) {
-				out.push(edge);
-			}
-		}
-		out
+	pub fn edges_to_update(&self) -> impl Iterator<Item = u32> + use<'_> {
+		self.edges().filter(|&edge| self.is_edge_updated(edge))
 	}
 
 	fn updated_internals(&self, bitmap: &Bitmap) -> Vec<Internal> {
