@@ -6,17 +6,17 @@
 
 use computare_linalg::{Matrix, RowMatrix};
 
-pub struct EigenDecomposition {
-	flat_evec: Vec<f64>,
-	flat_ievc: Vec<f64>,
-	eval: Vec<f64>,
+pub struct EigenDecomposition<'a> {
+	flat_evec: &'a [f64],
+	flat_ievc: &'a [f64],
+	eval: &'a [f64],
 }
 
-impl EigenDecomposition {
+impl<'a> EigenDecomposition<'a> {
 	fn new(
-		flat_evec: Vec<f64>,
-		flat_ievc: Vec<f64>,
-		eval: Vec<f64>,
+		flat_evec: &'a [f64],
+		flat_ievc: &'a [f64],
+		eval: &'a [f64],
 	) -> Self {
 		Self {
 			flat_evec,
@@ -73,7 +73,7 @@ impl DefaultEigenSystem {
 	pub fn decompose_matrix(
 		&mut self,
 		q_matrix: &mut RowMatrix<f64>,
-	) -> Result<EigenDecomposition, String> {
+	) -> Result<EigenDecomposition<'_>, String> {
 		let n = self.state_count;
 
 		self.eval.fill(0.0);
@@ -100,16 +100,10 @@ impl DefaultEigenSystem {
 			n,
 		)?;
 
-		let mut flat_evec = vec![0.0; n * n];
-		let mut flat_ievc = vec![0.0; n * n];
-
-		flat_evec.copy_from_slice(self.evec.as_slice());
-		flat_ievc.copy_from_slice(self.ievc.as_slice());
-
 		Ok(EigenDecomposition::new(
-			flat_evec,
-			flat_ievc,
-			self.eval.clone(),
+			self.evec.as_slice(),
+			self.ievc.as_slice(),
+			&self.eval,
 		))
 	}
 }
