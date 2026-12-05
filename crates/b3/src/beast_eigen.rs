@@ -4,7 +4,7 @@
 //! Hopefully, it is only here as a stopgap measure until I finish working on
 //! the new iteration of linalg.  But that might not happen any time soon.
 
-use computare_linalg::{Matrix, RowMatrix};
+use computare_linalg::{Matrix, MatrixRef, RowMatrix};
 
 pub struct EigenDecomposition<'a> {
 	flat_evec: &'a [f64],
@@ -72,7 +72,7 @@ impl DefaultEigenSystem {
 
 	pub fn decompose_matrix(
 		&mut self,
-		q_matrix: &mut RowMatrix<f64>,
+		q_matrix: &mut MatrixRef<f64>,
 	) -> Result<EigenDecomposition<'_>, String> {
 		let n = self.state_count;
 
@@ -109,7 +109,7 @@ impl DefaultEigenSystem {
 }
 
 #[allow(clippy::many_single_char_names)]
-fn elmhes(a: &mut RowMatrix<f64>, ordr: &mut [usize], n: usize) {
+fn elmhes(a: &mut MatrixRef<f64>, ordr: &mut [usize], n: usize) {
 	let mut m: usize;
 	let mut j: usize;
 	let mut i: usize;
@@ -197,8 +197,8 @@ fn hqr2(
 	n: usize,
 	low: usize,
 	hgh: usize,
-	h: &mut RowMatrix<f64>,
-	zz: &mut RowMatrix<f64>,
+	h: &mut MatrixRef<f64>,
+	zz: &mut MatrixRef<f64>,
 	wr: &mut [f64],
 	wi: &mut [f64],
 ) -> Result<(), String> {
@@ -853,8 +853,8 @@ fn hqr2(
 }
 
 fn eltran(
-	a: &RowMatrix<f64>,
-	zz: &mut RowMatrix<f64>,
+	a: &MatrixRef<f64>,
+	zz: &mut MatrixRef<f64>,
 	ordr: &[usize],
 	n: usize,
 ) {
@@ -898,10 +898,10 @@ fn eltran(
 }
 
 fn luinverse(
-	inmat: &RowMatrix<f64>,
-	imtrx: &mut RowMatrix<f64>,
+	inmat: &MatrixRef<f64>,
+	imtrx: &mut MatrixRef<f64>,
 	index: &mut [usize],
-	omtrx: &mut RowMatrix<f64>,
+	omtrx: &mut MatrixRef<f64>,
 	wk: &mut [f64],
 	size: usize,
 ) -> Result<(), String> {

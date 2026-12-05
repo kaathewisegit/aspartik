@@ -498,7 +498,7 @@ impl GTR {
 		let [p_a, p_c, p_g, p_t] = self.cached_frequencies;
 		let [a, b, c, d, e, f] = self.get_rates();
 
-		let gtr = [
+		let mut gtr = [
 			-a * p_c - b * p_g - c * p_t,
 			a * p_c,
 			b * p_g,
@@ -519,7 +519,7 @@ impl GTR {
 			f * p_g,
 			-c * p_a - e * p_c - f * p_g,
 		];
-		let mut gtr = RowMatrix::from_slice(&gtr, 4, 4);
+		let gtr = MatrixRef::from_slice_mut(&mut gtr, 4, 4);
 		let div = 2.0
 			* (a * p_a * p_c
 				+ b * p_a * p_g
@@ -536,7 +536,7 @@ impl GTR {
 		}
 
 		let decomposition =
-			self.eigen_sys.decompose_matrix(&mut gtr).unwrap();
+			self.eigen_sys.decompose_matrix(gtr).unwrap();
 
 		self.p.as_flattened_mut()
 			.copy_from_slice(decomposition.get_eigen_vectors());
@@ -666,7 +666,7 @@ impl GenericSubstitution {
 		let freqs = self.frequencies.get().inner();
 		let rates = self.rates.get().inner();
 
-		let mut q = RowMatrix::zeroed(n, n);
+		let q = &mut *self.scratch;
 
 		// `rates` are indexed by the unordered pair (i, j), i < j,
 		// in row-major order of the upper triangle.
@@ -697,9 +697,9 @@ impl GenericSubstitution {
 		q.for_each_mut(|el| *el /= scale);
 
 		let decomposition =
-			self.eigen_sys.decompose_matrix(&mut q).map_err(
-				|e| anyhow!("eigen decomposition failed: {e}"),
-			)?;
+			self.eigen_sys.decompose_matrix(q).map_err(|e| {
+				anyhow!("eigen decomposition failed: {e}")
+			})?;
 
 		self.p.as_slice_mut()
 			.copy_from_slice(decomposition.get_eigen_vectors());
