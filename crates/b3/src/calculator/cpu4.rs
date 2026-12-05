@@ -5,7 +5,11 @@ use anyhow::Result;
 use bytemuck::{cast_slice, checked::cast_slice_mut};
 use fork_union::{SyncConstPtr, SyncMutPtr, ThreadPool, count_logical_cores};
 
-use crate::{Transitions, calculator::Calculator, parameters::DatedTree};
+use crate::{
+	Transitions,
+	calculator::Calculator,
+	parameters::{DatedTree, UpdateScratch},
+};
 use computare_buffer::Buffer;
 use sk::EditBuf;
 
@@ -22,6 +26,7 @@ pub struct Cpu4Calculator {
 
 	matrices: Vec<[[f64; 4]; 4]>,
 	transitions: Vec<[[f64; 5]; 4]>,
+	scratch: UpdateScratch,
 
 	samples: Vec<u8>,
 	/// 32-bit alignment for aligned loads into YMM registers.
@@ -52,7 +57,11 @@ impl Calculator<f64> for Cpu4Calculator {
 		let frequencies =
 			*transitions.frequencies().as_array::<4>().unwrap();
 
-		tree.partials_lists(&mut self.internals, &mut self.children);
+		tree.partials_lists(
+			&mut self.scratch,
+			&mut self.internals,
+			&mut self.children,
+		);
 		let num_matrices = self.children.len() * 2;
 		self.matrices.resize(num_matrices, [[0.0; 4]; 4]);
 		self.transitions.resize(num_matrices, [[0.0; 5]; 4]);
@@ -158,6 +167,7 @@ impl Cpu4Calculator {
 			children: Vec::new(),
 			matrices: Vec::with_capacity(num_internals * 2),
 			transitions: Vec::with_capacity(num_internals * 2),
+			scratch: UpdateScratch::new(),
 
 			samples,
 			partials,

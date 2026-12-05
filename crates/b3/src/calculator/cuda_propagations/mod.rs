@@ -11,7 +11,10 @@ use cudarc::{
 use std::sync::Arc;
 
 use super::{Calculator, cccl_qual_path, cuda_path};
-use crate::{Transitions, parameters::DatedTree};
+use crate::{
+	Transitions,
+	parameters::{DatedTree, UpdateScratch},
+};
 use sk::EditBuf;
 
 type Row = [f64; 4];
@@ -73,6 +76,8 @@ pub struct CudaPropagationsCalculator {
 	num_patterns: u32,
 	prop_block_size: u32,
 	leaf_block_size: u32,
+
+	scratch: UpdateScratch,
 }
 
 impl Calculator<f64> for CudaPropagationsCalculator {
@@ -84,8 +89,11 @@ impl Calculator<f64> for CudaPropagationsCalculator {
 		let frequencies =
 			*transitions.frequencies().as_array::<4>().unwrap();
 
-		let leaves_end = tree
-			.propagation_lists(&mut self.nodes, &mut self.children);
+		let leaves_end = tree.propagation_lists(
+			&mut self.scratch,
+			&mut self.nodes,
+			&mut self.children,
+		);
 
 		transitions.write_matrices(
 			&self.nodes[..self.nodes.len() - 1],
@@ -400,6 +408,8 @@ impl CudaPropagationsCalculator {
 			num_patterns: num_patterns as u32,
 			prop_block_size,
 			leaf_block_size,
+
+			scratch: UpdateScratch::new(),
 		})
 	}
 }
