@@ -25,7 +25,6 @@ pub struct Cpu4Calculator {
 	children: Vec<[u32; 2]>,
 
 	matrices: Vec<[[f64; 4]; 4]>,
-	transitions: Vec<[[f64; 5]; 4]>,
 	scratch: UpdateScratch,
 
 	samples: Vec<u8>,
@@ -62,21 +61,11 @@ impl Calculator<f64> for Cpu4Calculator {
 			&mut self.internals,
 			&mut self.children,
 		);
-		let num_matrices = self.children.len() * 2;
-		self.matrices.resize(num_matrices, [[0.0; 4]; 4]);
-		self.transitions.resize(num_matrices, [[0.0; 5]; 4]);
+		self.matrices.resize(self.children.len() * 2, [[0.0; 4]; 4]);
 		transitions.write_matrices(
 			cast_slice(&self.children),
 			cast_slice_mut(&mut self.matrices),
 		);
-		for (tms, matrix) in
-			self.transitions.iter_mut().zip(&self.matrices)
-		{
-			for (row, source) in tms.iter_mut().zip(matrix) {
-				let [a, c, g, t] = *source;
-				*row = [a, c, g, t, 1.0];
-			}
-		}
 
 		self.set_selectors();
 
@@ -166,7 +155,6 @@ impl Cpu4Calculator {
 			internals: Vec::new(),
 			children: Vec::new(),
 			matrices: Vec::with_capacity(num_internals * 2),
-			transitions: Vec::with_capacity(num_internals * 2),
 			scratch: UpdateScratch::new(),
 
 			samples,
@@ -197,7 +185,7 @@ unsafe fn propose(
 	let selectors = &state.selectors;
 	let internals = &state.internals;
 	let children = &state.children;
-	let transitions = &state.transitions;
+	let transitions = &state.matrices;
 	let samples = state.samples.as_ptr();
 	let partials = state.partials.as_mut_ptr();
 
@@ -312,8 +300,8 @@ unsafe fn calc_sample_sample(
 	partials: *mut [f64; 4],
 	samples_left: *const u8,
 	samples_right: *const u8,
-	transition_left: &[[f64; 5]; 4],
-	transition_right: &[[f64; 5]; 4],
+	transition_left: &[[f64; 4]; 4],
+	transition_right: &[[f64; 4]; 4],
 
 	scales: *mut bool,
 	scales_old: *mut bool,
@@ -326,6 +314,8 @@ unsafe fn calc_sample_sample(
 		let sample_left = samples_left.add(i).read() as usize;
 		let sample_right = samples_right.add(i).read() as usize;
 
+		let (left, right) = pick(&tl, sample_left, &tr, sample_right);
+
 		let scales_old = scales_old.add(i).read();
 		if scales_old {
 			*scale_sums.add(i) -= 1;
@@ -334,10 +324,43 @@ unsafe fn calc_sample_sample(
 
 		let out = partials.add(i);
 		for j in 0..4 {
-			(*out)[j] = tl[j][sample_left] * tr[j][sample_right];
+			(*out)[j] = left[j] * right[j];
 		}
 	}
 }}
+
+/// Columns of the transition matrices for the given samples
+///
+/// Ambigious character (4) gets all ones.
+#[inline]
+fn pick(
+	tl: &[[f64; 4]; 4],
+	sample_left: usize,
+	tr: &[[f64; 4]; 4],
+	sample_right: usize,
+) -> ([f64; 4], [f64; 4]) {
+	let left = if sample_left == 4 {
+		[1.0; 4]
+	} else {
+		[
+			tl[0][sample_left],
+			tl[1][sample_left],
+			tl[2][sample_left],
+			tl[3][sample_left],
+		]
+	};
+	let right = if sample_right == 4 {
+		[1.0; 4]
+	} else {
+		[
+			tr[0][sample_right],
+			tr[1][sample_right],
+			tr[2][sample_right],
+			tr[3][sample_right],
+		]
+	};
+	(left, right)
+}
 
 #[rustfmt::skip]
 unsafe fn calc_sample_partial(
@@ -345,8 +368,8 @@ unsafe fn calc_sample_partial(
 	partials: *mut [f64; 4],
 	samples_left: *const u8,
 	partials_right: *const [f64; 4],
-	transition_left: &[[f64; 5]; 4],
-	transition_right: &[[f64; 5]; 4],
+	transition_left: &[[f64; 4]; 4],
+	transition_right: &[[f64; 4]; 4],
 
 	scales: *mut bool,
 	scales_old: *mut bool,
@@ -369,8 +392,13 @@ unsafe fn calc_sample_partial(
 		}
 
 		let mut prod = [0.0; 4];
+		let sample_col = if sample_left == 4 {
+			[1.0; 4]
+		} else {
+			[tl[0][sample_left], tl[1][sample_left], tl[2][sample_left], tl[3][sample_left]]
+		};
 		for j in 0..4 {
-			prod[j] = tl[j][sample_left] * res_r[j];
+			prod[j] = sample_col[j] * res_r[j];
 		}
 
 		scale(i, &mut prod, scales, scales_old, scale_sums, threshold, mult);
@@ -385,8 +413,8 @@ unsafe fn calc_partial_partial(
 	partials: *mut [f64; 4],
 	partials_left: *const [f64; 4],
 	partials_right: *const [f64; 4],
-	transition_left: &[[f64; 5]; 4],
-	transition_right: &[[f64; 5]; 4],
+	transition_left: &[[f64; 4]; 4],
+	transition_right: &[[f64; 4]; 4],
 
 	scales: *mut bool,
 	scales_old: *mut bool,
