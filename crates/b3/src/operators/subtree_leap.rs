@@ -1,4 +1,5 @@
 use anyhow::Result;
+use parking_lot::Mutex;
 use pyo3::prelude::*;
 use rand::seq::IndexedRandom;
 
@@ -29,6 +30,9 @@ pub struct SubtreeLeap {
 	weight: f64,
 
 	factor: MonotonicF64,
+
+	destinations: Mutex<Vec<(Node, f64)>>,
+	reverse_destinations: Mutex<Vec<(Node, f64)>>,
 }
 
 #[pymethods]
@@ -47,6 +51,8 @@ impl SubtreeLeap {
 			weight,
 
 			factor: 0.75.into(),
+			destinations: Mutex::new(Vec::new()),
+			reverse_destinations: Mutex::new(Vec::new()),
 		})
 	}
 
@@ -76,8 +82,8 @@ impl SubtreeLeap {
 		let grandparent = tree.parent_of(*parent);
 		let sibling = tree.other_child(parent, node)?;
 
-		let destinations =
-			walk_tree(tree, node, sibling, parent, delta)?;
+		let destinations = &mut *self.destinations.lock();
+		walk_tree(tree, node, sibling, parent, delta, destinations)?;
 
 		let (destination, destination_height) =
 			*destinations.choose(rng).unwrap();
@@ -125,18 +131,20 @@ impl SubtreeLeap {
 
 		tree.set_height(*parent, destination_height);
 
-		let reverse_destinations = walk_tree(
+		let reverse_destinations =
+			&mut *self.reverse_destinations.lock();
+		walk_tree(
 			tree,
 			node,
 			tree.other_child(parent, node)?,
 			parent,
 			delta,
+			reverse_destinations,
 		)?;
 
 		let num_dest = destinations.len() as f64;
-		let rev_num_dest = reverse_destinations.len() as f64;
-
-		Ok(Proposal::hastings(num_dest.ln() - rev_num_dest.ln()))
+		let num_rev_dest = reverse_destinations.len() as f64;
+		Ok(Proposal::hastings(num_dest.ln() - num_rev_dest.ln()))
 	}
 
 	fn parameters(&self, py: Python) -> Vec<PyParameter> {
@@ -150,15 +158,16 @@ fn walk_tree(
 	sibling: Node,
 	parent: Internal,
 	delta: f64,
-) -> Result<Vec<(Node, f64)>> {
-	let mut destinations = Vec::<(Node, f64)>::new();
+	destinations: &mut Vec<(Node, f64)>,
+) -> Result<()> {
+	destinations.clear();
 
 	let node_height = tree.height_of(node);
 	let parent_height = tree.height_of(*parent);
 	let (below, above) = (parent_height - delta, parent_height + delta);
 
 	if node_height < below {
-		intersections(&mut destinations, tree, sibling, below)
+		intersections(destinations, tree, sibling, below)
 	}
 
 	let mut up_node = parent;
@@ -185,18 +194,13 @@ fn walk_tree(
 		let up_sibling = tree.other_child(up_parent, *up_node)?;
 
 		if node_height < new_below {
-			intersections(
-				&mut destinations,
-				tree,
-				up_sibling,
-				new_below,
-			)
+			intersections(destinations, tree, up_sibling, new_below)
 		}
 
 		up_node = up_parent;
 	}
 
-	Ok(destinations)
+	Ok(())
 }
 
 fn intersections(
