@@ -9,10 +9,7 @@ use sk::EditBuf;
 
 use std::slice::{from_raw_parts, from_raw_parts_mut};
 
-use crate::{
-	Transitions,
-	parameters::{DatedTree, UpdateScratch},
-};
+use crate::{Transitions, parameters::DatedTree};
 
 pub struct StateCalculator {
 	num_states: usize,
@@ -24,8 +21,6 @@ pub struct StateCalculator {
 	internals: Vec<u32>,
 	/// Children of `internals`
 	children: Vec<[u32; 2]>,
-
-	scratch: UpdateScratch,
 
 	/// State of each leaf, must be less than `size`
 	values: Vec<u8>,
@@ -52,11 +47,7 @@ impl StateCalculator {
 		tree: MutexGuard<DatedTree>,
 		transitions: &Transitions,
 	) -> Result<f64> {
-		tree.partials_lists(
-			&mut self.scratch,
-			&mut self.internals,
-			&mut self.children,
-		);
+		tree.partials_lists(&mut self.internals, &mut self.children);
 		drop(tree);
 
 		self.set_selectors();
@@ -258,7 +249,6 @@ impl StateCalculator {
 
 			internals: Vec::new(),
 			children: Vec::new(),
-			scratch: UpdateScratch::new(),
 
 			values,
 			partials,

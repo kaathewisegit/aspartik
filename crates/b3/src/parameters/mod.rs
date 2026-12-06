@@ -14,7 +14,7 @@ pub use data::tree::{Internal, Leaf, Node};
 pub use int_vector::{IntVector, PyIntVector};
 pub use real::{PyReal, Real};
 pub use real_vector::{PyRealVector, RealVector};
-pub use tree::{DatedTree, PyDatedTree, UpdateScratch};
+pub use tree::{DatedTree, PyDatedTree};
 
 pub trait Parameter {
 	fn is_changed(&self) -> bool;

@@ -9,6 +9,7 @@ use pyo3::{
 use rand::{RngExt, seq::SliceRandom};
 
 use std::{
+	cell::RefCell,
 	cmp::{max, min},
 	collections::VecDeque,
 	slice,
@@ -27,6 +28,13 @@ use rng::{PyRng, Rng};
 use sk::EpochBuf;
 use util::{atomic::MonotonicU32, py_bail};
 use verbatim::{DynVerbatimWriter, VerbatimReader};
+
+thread_local! {
+	static INTERNALS: RefCell<Vec<Internal>> =
+		const { RefCell::new(Vec::new()) };
+	static QUEUE: RefCell<VecDeque<Internal>> =
+		const { RefCell::new(VecDeque::new()) };
+}
 
 #[derive(Debug, Clone)]
 pub struct DatedTree {
@@ -392,11 +400,9 @@ impl DatedTree {
 	fn updated_internals<'a>(
 		&self,
 		bitmap: &Bitmap,
-		scratch: &'a mut UpdateScratch,
+		internals: &'a mut Vec<Internal>,
+		queue: &mut VecDeque<Internal>,
 	) -> &'a [Internal] {
-		let internals = &mut scratch.internals;
-		let queue = &mut scratch.queue;
-
 		internals.clear();
 		queue.clear();
 
@@ -444,7 +450,6 @@ impl DatedTree {
 	/// updated leaves
 	pub fn propagation_lists(
 		&self,
-		scratch: &mut UpdateScratch,
 		nodes: &mut Vec<u32>,
 		children: &mut Vec<[u32; 2]>,
 	) -> usize {
@@ -459,10 +464,17 @@ impl DatedTree {
 		}
 		let num_updated_leaves = nodes.len();
 
-		let internals = self
-			.updated_internals(&self.updated_propagatons, scratch);
-		self.children_list(internals, children);
-		nodes.extend(cast_slice::<_, u32>(internals));
+		INTERNALS.with_borrow_mut(|scratch_internals| {
+			QUEUE.with_borrow_mut(|queue| {
+				let updated = self.updated_internals(
+					&self.updated_propagatons,
+					scratch_internals,
+					queue,
+				);
+				self.children_list(updated, children);
+				nodes.extend(cast_slice::<_, u32>(updated));
+			})
+		});
 
 		num_updated_leaves
 	}
@@ -470,17 +482,23 @@ impl DatedTree {
 	/// Nodes whose children or child edges have changed
 	pub fn partials_lists(
 		&self,
-		scratch: &mut UpdateScratch,
 		internals: &mut Vec<u32>,
 		children: &mut Vec<[u32; 2]>,
 	) {
 		internals.clear();
 		children.clear();
 
-		let nodes =
-			self.updated_internals(&self.updated_partials, scratch);
-		self.children_list(nodes, children);
-		internals.extend(cast_slice::<_, u32>(nodes));
+		INTERNALS.with_borrow_mut(|scratch_internals| {
+			QUEUE.with_borrow_mut(|queue| {
+				let updated = self.updated_internals(
+					&self.updated_partials,
+					scratch_internals,
+					queue,
+				);
+				self.children_list(updated, children);
+				internals.extend(cast_slice::<_, u32>(updated));
+			})
+		});
 	}
 
 	fn is_edge_updated(&self, edge: u32) -> bool {
@@ -1480,15 +1498,3 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		self.inner().internal_heights()
 	}
 });
-
-#[derive(Default)]
-pub struct UpdateScratch {
-	internals: Vec<Internal>,
-	queue: VecDeque<Internal>,
-}
-
-impl UpdateScratch {
-	pub fn new() -> Self {
-		Self::default()
-	}
-}
