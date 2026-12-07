@@ -43,7 +43,7 @@ pub mod pymodule {
 		},
 		parameters::{
 			Internal, Leaf, PyClassVector, PyDatedTree,
-			PyIntVector, PyReal, PyRealVector,
+			PyIntVector, PyMRCA, PyReal, PyRealVector, PyRoot,
 		},
 		priors::{
 			BayesianSkyline, BirthDeathSkyline, ConstantPopulation,

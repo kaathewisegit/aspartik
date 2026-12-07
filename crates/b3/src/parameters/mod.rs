@@ -7,6 +7,7 @@ mod class_vector;
 mod int_vector;
 mod real;
 mod real_vector;
+mod referents;
 mod tree;
 
 pub use class_vector::{ClassVector, PyClassVector};
@@ -14,6 +15,7 @@ pub use data::tree::{Internal, Leaf, Node};
 pub use int_vector::{IntVector, PyIntVector};
 pub use real::{PyReal, Real};
 pub use real_vector::{PyRealVector, RealVector};
+pub use referents::{PyMRCA, PyRoot};
 pub use tree::{DatedTree, PyDatedTree};
 
 pub trait Parameter {

@@ -1,7 +1,7 @@
-from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
 from .._aspartik_rust_impl._b3_rust_impl import (
+    MRCA as MRCA,
     ClassVector as ClassVector,
     DatedTree as DatedTree,
     Internal as Internal,
@@ -10,6 +10,7 @@ from .._aspartik_rust_impl._b3_rust_impl import (
     Proposal as Proposal,
     Real as Real,
     RealVector as RealVector,
+    Root as Root,
 )
 
 type Node = Leaf | Internal
@@ -30,37 +31,3 @@ class Scalable(Protocol):
         """
 
         ...
-
-
-@dataclass(slots=True)
-class Root:
-    tree: DatedTree
-
-    def __float__(self):
-        return self.tree.height_of(self.tree.root)
-
-    def is_changed(self):
-        return self.tree.is_changed()
-
-
-@dataclass(slots=True)
-class MRCA:
-    tree: DatedTree
-    nodes: list[Node]
-
-    def __post_init__(self):
-        assert len(self.nodes) >= 2
-
-    def mrca(self) -> Internal:
-        tree = self.tree
-        nodes = self.nodes
-        out = tree.mrca(nodes[0], nodes[1])
-        for node in nodes[2:]:
-            out = tree.mrca(out, node)
-        return out
-
-    def __float__(self):
-        return self.tree.height_of(self.mrca())
-
-    def is_changed(self):
-        return self.tree.is_changed()
