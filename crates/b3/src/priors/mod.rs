@@ -16,7 +16,7 @@ mod skyline;
 mod yule;
 
 pub use bdsky::BirthDeathSkyline;
-pub use bound::PyBound;
+pub use bound::{PyBound, PyBoundInt};
 pub use coalescent::{ConstantPopulation, ExponentialGrowth};
 pub use dirichlet::SymmetricDirichlet;
 pub use distribution::PyDistribution;

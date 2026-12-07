@@ -261,6 +261,16 @@ class Bound(Prior):
     def is_changed(self) -> bool: ...
 
 @dataclass
+class BoundInt(Prior):
+    param: IntVector
+    lower: Optional[int] = 0
+    upper: Optional[int] = None
+
+    # Prior
+    def probability(self) -> float: ...
+    def is_changed(self) -> bool: ...
+
+@dataclass
 class Distribution(Prior):
     param: Real | Root | MRCA | RealVector
     distribution: Continuous

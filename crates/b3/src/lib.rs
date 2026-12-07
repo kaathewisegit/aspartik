@@ -47,8 +47,8 @@ pub mod pymodule {
 		},
 		priors::{
 			BayesianSkyline, BirthDeathSkyline, ConstantPopulation,
-			ExponentialGrowth, Monophyly, PyBound, PyDistribution,
-			SymmetricDirichlet, Yule,
+			ExponentialGrowth, Monophyly, PyBound, PyBoundInt,
+			PyDistribution, SymmetricDirichlet, Yule,
 		},
 		substitution::{GTR, GenericSubstitution, HKY, JC, K80},
 	};

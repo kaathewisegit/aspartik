@@ -1,6 +1,6 @@
 use pyo3::prelude::*;
 
-use crate::parameters::{PyReal, PyRealVector};
+use crate::parameters::{Parameter, PyIntVector, PyReal, PyRealVector};
 
 #[derive(Debug)]
 enum BoundParam {
@@ -88,5 +88,49 @@ impl PyBound {
 
 	fn is_changed(&self) -> bool {
 		self.param.is_changed()
+	}
+}
+
+/// Puts limits on the value of an integer-vector parameter
+///
+/// See [`PyBound`] for details.
+#[derive(Debug)]
+#[pyclass(name = "BoundInt", module = "aspartik.b3.priors", frozen)]
+pub struct PyBoundInt {
+	param: Py<PyIntVector>,
+	#[pyo3(get)]
+	lower: Option<i64>,
+	#[pyo3(get)]
+	upper: Option<i64>,
+}
+
+#[pymethods]
+impl PyBoundInt {
+	#[new]
+	#[pyo3(signature = (param, lower = Some(0), upper = None))]
+	fn new(
+		param: Bound<'_, PyIntVector>,
+		lower: Option<i64>,
+		upper: Option<i64>,
+	) -> Self {
+		Self {
+			param: param.clone().unbind(),
+			lower,
+			upper,
+		}
+	}
+
+	fn probability(&self) -> f64 {
+		let vector = self.param.get().inner();
+		let is_bound = vector.iter().all(|&value| {
+			self.lower.is_none_or(|lower| value >= lower)
+				&& self.upper.is_none_or(|upper| value < upper)
+		});
+
+		if is_bound { 0.0 } else { f64::NEG_INFINITY }
+	}
+
+	fn is_changed(&self) -> bool {
+		self.param.get().inner().is_changed()
 	}
 }
