@@ -1,23 +1,23 @@
-use pyo3::prelude::*;
+use pyo3::{exceptions::PyTypeError, prelude::*};
 
-use crate::parameters::{PyReal, PyRealVector};
+use crate::parameters::{PyMRCA, PyReal, PyRealVector, PyRoot};
+use util::py_bail;
 
 #[derive(Debug)]
 enum DistributionParam {
 	Real(Py<PyReal>),
 	Vector(Py<PyRealVector>),
-	Other(Py<PyAny>),
+	Root(Py<PyRoot>),
+	Mrca(Py<PyMRCA>),
 }
 
 impl DistributionParam {
-	fn is_changed(&self, py: Python) -> PyResult<bool> {
+	fn is_changed(&self) -> bool {
 		match self {
-			Self::Real(param) => Ok(param.get().is_changed()),
-			Self::Vector(param) => Ok(param.get().is_changed()),
-			Self::Other(param) => param
-				.bind(py)
-				.call_method0("is_changed")?
-				.extract(),
+			Self::Real(param) => param.get().is_changed(),
+			Self::Vector(param) => param.get().is_changed(),
+			Self::Root(param) => param.get().is_changed(),
+			Self::Mrca(param) => param.get().is_changed(),
 		}
 	}
 }
@@ -46,9 +46,16 @@ impl PyDistribution {
 			DistributionParam::Real(real.clone().unbind())
 		} else if let Ok(vector) = obj.cast::<PyRealVector>() {
 			DistributionParam::Vector(vector.clone().unbind())
+		} else if let Ok(root) = obj.cast::<PyRoot>() {
+			DistributionParam::Root(root.clone().unbind())
+		} else if let Ok(mrca) = obj.cast::<PyMRCA>() {
+			DistributionParam::Mrca(mrca.clone().unbind())
 		} else {
-			// `Root`/`MRCA`/etc
-			DistributionParam::Other(obj.clone().unbind())
+			py_bail!(
+				PyTypeError,
+				"param must be Real, RealVector, Root, or MRCA, got {}",
+				obj.get_type().name()?
+			);
 		};
 
 		Ok(Self {
@@ -80,8 +87,14 @@ impl PyDistribution {
 				}
 				Ok(out)
 			}
-			DistributionParam::Other(param) => {
-				let value = param.bind(py).extract::<f64>()?;
+			DistributionParam::Root(param) => {
+				let value = param.get().__float__()?;
+				let ln_pdf = distribution
+					.call_method1("ln_pdf", (value,))?;
+				ln_pdf.extract()
+			}
+			DistributionParam::Mrca(param) => {
+				let value = param.get().__float__()?;
 				let ln_pdf = distribution
 					.call_method1("ln_pdf", (value,))?;
 				ln_pdf.extract()
@@ -89,7 +102,7 @@ impl PyDistribution {
 		}
 	}
 
-	fn is_changed(&self, py: Python) -> PyResult<bool> {
-		self.param.is_changed(py)
+	fn is_changed(&self) -> bool {
+		self.param.is_changed()
 	}
 }

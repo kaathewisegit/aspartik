@@ -17,13 +17,13 @@ impl PyRoot {
 		Self { tree }
 	}
 
-	fn __float__(&self) -> PyResult<f64> {
+	pub fn __float__(&self) -> PyResult<f64> {
 		let tree = self.tree.get();
 		let root = tree.inner().root();
 		Ok(tree.inner().height_of(root.into()))
 	}
 
-	fn is_changed(&self) -> bool {
+	pub fn is_changed(&self) -> bool {
 		self.tree.get().is_changed()
 	}
 }
@@ -58,13 +58,13 @@ impl PyMRCA {
 		out
 	}
 
-	fn __float__(&self) -> PyResult<f64> {
+	pub fn __float__(&self) -> PyResult<f64> {
 		let tree = self.tree.get();
 		let mrca = self.mrca();
 		Ok(tree.inner().height_of(mrca.into()))
 	}
 
-	fn is_changed(&self) -> bool {
+	pub fn is_changed(&self) -> bool {
 		self.tree.get().is_changed()
 	}
 }
