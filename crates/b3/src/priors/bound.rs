@@ -9,7 +9,7 @@ enum BoundParam {
 }
 
 impl BoundParam {
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		match self {
 			Self::Real(param) => param.get().is_changed(),
 			Self::Vector(param) => param.get().is_changed(),
@@ -63,7 +63,7 @@ impl PyBound {
 		})
 	}
 
-	fn probability(&self) -> f64 {
+	pub(crate) fn probability(&self) -> f64 {
 		match &self.param {
 			BoundParam::Real(param) => {
 				let value = param.get().inner().value();
@@ -86,7 +86,7 @@ impl PyBound {
 		}
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.param.is_changed()
 	}
 }
@@ -120,7 +120,7 @@ impl BoundInt {
 		}
 	}
 
-	fn probability(&self) -> f64 {
+	pub(crate) fn probability(&self) -> f64 {
 		let vector = self.param.get().inner();
 		let is_bound = vector.iter().all(|&value| {
 			self.lower.is_none_or(|lower| value >= lower)
@@ -130,7 +130,7 @@ impl BoundInt {
 		if is_bound { 0.0 } else { f64::NEG_INFINITY }
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.param.get().inner().is_changed()
 	}
 }

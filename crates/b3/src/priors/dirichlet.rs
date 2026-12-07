@@ -19,7 +19,7 @@ impl SymmetricDirichlet {
 		Self { sum, vec }
 	}
 
-	fn probability(&self) -> f64 {
+	pub(crate) fn probability(&self) -> f64 {
 		let vec = &*self.vec.get().inner();
 		let k = vec.len();
 		let alpha = self.sum / k as f64;
@@ -35,7 +35,7 @@ impl SymmetricDirichlet {
 		out
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.vec.get().is_changed()
 	}
 }

@@ -33,7 +33,7 @@ impl Monophyly {
 		}
 	}
 
-	fn probability(&self) -> Result<f64> {
+	pub(crate) fn probability(&self) -> Result<f64> {
 		let tree = &*self.tree.get().inner();
 		let num_leaves = self.leaves.len();
 
@@ -62,7 +62,7 @@ impl Monophyly {
 		Ok(0.0)
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.tree.get().is_changed()
 	}
 }

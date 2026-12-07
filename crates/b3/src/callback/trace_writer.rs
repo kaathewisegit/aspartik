@@ -25,7 +25,7 @@ use crate::{
 	},
 	priors::PyPrior,
 };
-use util::{py_call_method, seconds_since_unix};
+use util::seconds_since_unix;
 
 type NodePartials = ArrayFixedSizeList<ArrayF64<NonNullable>, NonNullable>;
 type PartialsArray = ArrayFixedSizeList<NodePartials, NonNullable>;
@@ -68,7 +68,7 @@ enum LoggedArray {
 		height: ArrayF64<NonNullable>,
 	},
 	Prior {
-		prior: Py<PyAny>,
+		prior: Box<PyPrior>,
 		array: ArrayF64<NonNullable>,
 	},
 	StateLikelihood {
@@ -105,7 +105,7 @@ struct Item {
 }
 
 impl Item {
-	fn update(&mut self, py: Python) -> Result<()> {
+	fn update(&mut self) -> Result<()> {
 		match &mut self.array {
 			LoggedArray::Real { real, array } => {
 				array.push(real.get().inner().value());
@@ -135,12 +135,7 @@ impl Item {
 				})?;
 			}
 			LoggedArray::Prior { prior, array } => {
-				let value = py_call_method!(
-					py,
-					prior,
-					"probability"
-				)?
-				.extract::<f64>(py)?;
+				let value = prior.probability()?;
 				array.push(value);
 			}
 			LoggedArray::Tree {
@@ -357,7 +352,7 @@ impl TraceWriter {
 				}
 			} else if let Ok(prior) = val.extract::<PyPrior>() {
 				LoggedArray::Prior {
-					prior: prior.into_inner(),
+					prior: Box::new(prior),
 					array: ArrayF64::new(),
 				}
 			} else {
@@ -424,17 +419,17 @@ impl TraceWriter {
 		})
 	}
 
-	fn call(&self, py: Python, mcmc: &Mcmc) -> Result<()> {
+	fn call(&self, mcmc: &Mcmc) -> Result<()> {
 		self.step.lock().push(mcmc.current_step() as u64);
 		self.posterior.lock().push(mcmc.posterior());
-		self.prior.lock().push(mcmc.prior(py)?);
+		self.prior.lock().push(mcmc.prior()?);
 		self.likelihood.lock().push(mcmc.likelihood_value()?);
 
 		let mut total_mem: usize = 0;
 
 		let mut items = self.items.lock();
 		for item in &mut *items {
-			item.update(py)?;
+			item.update()?;
 			total_mem += item.memory_size();
 		}
 		drop(items);

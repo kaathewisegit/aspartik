@@ -68,7 +68,7 @@ impl Mcmc {
 			parameters,
 		};
 		out.posterior
-			.store(out.likelihood.likelihood()? + out.prior(py)?);
+			.store(out.likelihood.likelihood()? + out.prior()?);
 		Ok(out)
 	}
 
@@ -147,10 +147,10 @@ impl Mcmc {
 	/// [`Likelihood`](#MCMC.Likelihood), this property isn't cached.  It
 	/// will trigger a recalculation on all priors on each access.
 	#[getter]
-	pub fn prior(&self, py: Python) -> Result<f64> {
+	pub fn prior(&self) -> Result<f64> {
 		let mut out = 0.0;
 		for py_prior in &self.priors {
-			out += py_prior.probability(py)?;
+			out += py_prior.probability()?;
 
 			// short-circuit on a rejection by any prior
 			if out == f64::NEG_INFINITY {
@@ -204,7 +204,7 @@ impl Mcmc {
 		self.likelihood.likelihood()?;
 		// update priors
 		for py_prior in &self.priors {
-			py_prior.probability(py)?;
+			py_prior.probability()?;
 		}
 
 		for parameter in &self.parameters {
@@ -212,7 +212,7 @@ impl Mcmc {
 		}
 
 		for prior in &self.priors {
-			prior.accept(py)?;
+			prior.accept()?;
 		}
 
 		self.likelihood.accept()?;
@@ -328,7 +328,7 @@ impl Mcmc {
 			Proposal(ratio) => ratio,
 		};
 
-		let (prior, time) = time! { self.prior(py)? };
+		let (prior, time) = time! { self.prior()? };
 		self.scheduler.record_prior_duration(operator_index, time);
 		// The proposal will be rejected regardless of likelihood
 		if prior == f64::NEG_INFINITY {
@@ -374,7 +374,7 @@ impl Mcmc {
 			}
 
 			for prior in &self.priors {
-				prior.accept(py)?;
+				prior.accept()?;
 			}
 
 			self.likelihood.accept()?;
@@ -384,7 +384,7 @@ impl Mcmc {
 			}
 
 			for prior in &self.priors {
-				prior.reject(py)?;
+				prior.reject()?;
 			}
 
 			self.likelihood.reject()?;

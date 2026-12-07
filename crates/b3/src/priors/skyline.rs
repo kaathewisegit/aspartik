@@ -50,7 +50,7 @@ impl BayesianSkyline {
 		})
 	}
 
-	fn probability(&self) -> Result<f64> {
+	pub(crate) fn probability(&self) -> Result<f64> {
 		let intervals = &mut *self.intervals.lock();
 		let tree = &*self.tree.get().inner();
 		let group_sizes = &*self.group_sizes.get().inner();
@@ -98,17 +98,17 @@ impl BayesianSkyline {
 		Ok(out)
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.tree.get().is_changed()
 			|| self.pop_sizes.get().is_changed()
 			|| self.group_sizes.get().is_changed()
 	}
 
-	fn accept(&self) {
+	pub(crate) fn accept(&self) {
 		self.intervals.lock().accept();
 	}
 
-	fn reject(&self) {
+	pub(crate) fn reject(&self) {
 		self.intervals.lock().reject();
 	}
 }

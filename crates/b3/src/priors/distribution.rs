@@ -12,7 +12,7 @@ enum DistributionParam {
 }
 
 impl DistributionParam {
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		match self {
 			Self::Real(param) => param.get().is_changed(),
 			Self::Vector(param) => param.get().is_changed(),
@@ -64,7 +64,7 @@ impl PyDistribution {
 		})
 	}
 
-	fn probability(&self, py: Python) -> PyResult<f64> {
+	pub(crate) fn probability(&self, py: Python) -> PyResult<f64> {
 		let distribution = self.distribution.bind(py);
 
 		match &self.param {
@@ -102,7 +102,7 @@ impl PyDistribution {
 		}
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.param.is_changed()
 	}
 }

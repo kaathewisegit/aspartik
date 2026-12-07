@@ -20,7 +20,7 @@ impl Yule {
 		Self { tree, birth_rate }
 	}
 
-	fn probability(&self) -> Result<f64> {
+	pub(crate) fn probability(&self) -> Result<f64> {
 		let tree = self.tree.get().inner();
 		let rate = self.birth_rate.get().inner().value();
 		let root = tree.root();
@@ -39,7 +39,7 @@ impl Yule {
 		Ok(out)
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.tree.get().is_changed()
 			|| self.birth_rate.get().is_changed()
 	}

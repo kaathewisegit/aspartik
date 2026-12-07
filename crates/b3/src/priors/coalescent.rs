@@ -150,7 +150,7 @@ impl ConstantPopulation {
 		})
 	}
 
-	fn probability(&self) -> Result<f64> {
+	pub(crate) fn probability(&self) -> Result<f64> {
 		let mut intervals = self.intervals.lock();
 		let tree = self.tree.get().inner();
 		let pop_size = self.population_size.get().inner().value();
@@ -164,15 +164,15 @@ impl ConstantPopulation {
 		))
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.tree.get().is_changed()
 			|| self.population_size.get().is_changed()
 	}
 
-	fn accept(&self) {
+	pub(crate) fn accept(&self) {
 		self.intervals.lock().accept();
 	}
-	fn reject(&self) {
+	pub(crate) fn reject(&self) {
 		self.intervals.lock().reject();
 	}
 }
@@ -206,7 +206,7 @@ impl ExponentialGrowth {
 		})
 	}
 
-	fn probability(&self) -> Result<f64> {
+	pub(crate) fn probability(&self) -> Result<f64> {
 		let mut intervals = self.intervals.lock();
 		let tree = self.tree.get().inner();
 		let pop = self.population_size.get().inner().value();
@@ -230,16 +230,16 @@ impl ExponentialGrowth {
 		))
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.tree.get().is_changed()
 			|| self.population_size.get().is_changed()
 			|| self.growth_rate.get().is_changed()
 	}
 
-	fn accept(&self) {
+	pub(crate) fn accept(&self) {
 		self.intervals.lock().accept();
 	}
-	fn reject(&self) {
+	pub(crate) fn reject(&self) {
 		self.intervals.lock().reject();
 	}
 }

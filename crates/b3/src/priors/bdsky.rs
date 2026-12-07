@@ -168,7 +168,7 @@ impl BirthDeathSkyline {
 		})
 	}
 
-	fn probability(&self) -> Result<f64> {
+	pub(crate) fn probability(&self) -> Result<f64> {
 		let s = &mut *self.scratch.lock();
 		let tree = self.tree.get().inner();
 		let become_uninfectious_rate =
@@ -308,7 +308,7 @@ impl BirthDeathSkyline {
 		Ok(out.ln() + f64::from(scale))
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.tree.get().is_changed()
 			|| self.become_uninfectious_rate.get().is_changed()
 			|| self.reproductive_number.get().is_changed()

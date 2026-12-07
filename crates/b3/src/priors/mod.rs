@@ -1,10 +1,7 @@
 use anyhow::Result;
-use pyo3::conversion::FromPyObject;
-use pyo3::prelude::*;
+use pyo3::{conversion::FromPyObject, prelude::*};
 
-use util::{
-	atomic::MonotonicF64, py_call_method, py_check_method, py_has_method,
-};
+use util::atomic::MonotonicF64;
 
 mod bdsky;
 mod bound;
@@ -26,10 +23,124 @@ pub use monophyly::Monophyly;
 pub use skyline::BayesianSkyline;
 pub use yule::Yule;
 
+/// A prior implemented in Rust
+#[derive(Debug, FromPyObject)]
+pub enum Prior {
+	BirthDeathSkyline(Py<BirthDeathSkyline>),
+	Bound(Py<PyBound>),
+	BoundInt(Py<BoundInt>),
+	ConstantPopulation(Py<ConstantPopulation>),
+	ExponentialGrowth(Py<ExponentialGrowth>),
+	SymmetricDirichlet(Py<SymmetricDirichlet>),
+	Distribution(Py<PyDistribution>),
+	MarkovChainDistribution(Py<MarkovChainDistribution>),
+	Monophyly(Py<Monophyly>),
+	BayesianSkyline(Py<BayesianSkyline>),
+	Yule(Py<Yule>),
+}
+
+impl Prior {
+	pub(crate) fn probability(&self) -> Result<f64> {
+		match self {
+			Self::BirthDeathSkyline(prior) => {
+				prior.get().probability()
+			}
+			Self::Bound(prior) => Ok(prior.get().probability()),
+			Self::BoundInt(prior) => Ok(prior.get().probability()),
+			Self::ConstantPopulation(prior) => {
+				prior.get().probability()
+			}
+			Self::ExponentialGrowth(prior) => {
+				prior.get().probability()
+			}
+			Self::SymmetricDirichlet(prior) => {
+				Ok(prior.get().probability())
+			}
+			Self::Distribution(prior) => {
+				let result = Python::attach(|py| {
+					prior.get().probability(py)
+				});
+				Ok(result?)
+			}
+			Self::MarkovChainDistribution(prior) => {
+				Ok(prior.get().probability())
+			}
+			Self::Monophyly(prior) => prior.get().probability(),
+			Self::BayesianSkyline(prior) => {
+				prior.get().probability()
+			}
+			Self::Yule(prior) => prior.get().probability(),
+		}
+	}
+
+	pub(crate) fn is_changed(&self) -> bool {
+		match self {
+			Self::BirthDeathSkyline(prior) => {
+				prior.get().is_changed()
+			}
+			Self::Bound(prior) => prior.get().is_changed(),
+			Self::BoundInt(prior) => prior.get().is_changed(),
+			Self::ConstantPopulation(prior) => {
+				prior.get().is_changed()
+			}
+			Self::ExponentialGrowth(prior) => {
+				prior.get().is_changed()
+			}
+			Self::SymmetricDirichlet(prior) => {
+				prior.get().is_changed()
+			}
+			Self::Distribution(prior) => prior.get().is_changed(),
+			Self::MarkovChainDistribution(prior) => {
+				prior.get().is_changed()
+			}
+			Self::Monophyly(prior) => prior.get().is_changed(),
+			Self::BayesianSkyline(prior) => {
+				prior.get().is_changed()
+			}
+			Self::Yule(prior) => prior.get().is_changed(),
+		}
+	}
+
+	pub(crate) fn accept(&self) -> Result<()> {
+		match self {
+			Self::ConstantPopulation(prior) => {
+				prior.get().accept();
+				Ok(())
+			}
+			Self::ExponentialGrowth(prior) => {
+				prior.get().accept();
+				Ok(())
+			}
+			Self::BayesianSkyline(prior) => {
+				prior.get().accept();
+				Ok(())
+			}
+			_ => Ok(()),
+		}
+	}
+
+	pub(crate) fn reject(&self) -> Result<()> {
+		match self {
+			Self::ConstantPopulation(prior) => {
+				prior.get().reject();
+				Ok(())
+			}
+			Self::ExponentialGrowth(prior) => {
+				prior.get().reject();
+				Ok(())
+			}
+			Self::BayesianSkyline(prior) => {
+				prior.get().reject();
+				Ok(())
+			}
+			_ => Ok(()),
+		}
+	}
+}
+
 pub struct PyPrior {
-	/// INVARIANT: the type methods `probability` and `is_changed`
+	prior: Prior,
 	inner: Py<PyAny>,
-	is_stateful: bool,
 
 	last: MonotonicF64,
 	cache: MonotonicF64,
@@ -40,14 +151,11 @@ impl PyPrior {
 		self.inner.clone_ref(py)
 	}
 
-	pub fn probability(&self, py: Python) -> Result<f64> {
-		let is_changed = py_call_method!(py, self.inner, "is_changed")?
-			.extract::<bool>(py)?;
+	pub fn probability(&self) -> Result<f64> {
+		let is_changed = self.prior.is_changed();
 
 		let out = if is_changed {
-			let new_probability =
-				py_call_method!(py, self.inner, "probability")?
-					.extract::<f64>(py)?;
+			let new_probability = self.prior.probability()?;
 			self.last.store(new_probability);
 			new_probability
 		} else {
@@ -58,23 +166,17 @@ impl PyPrior {
 		Ok(out)
 	}
 
-	pub fn accept(&self, py: Python) -> Result<()> {
+	pub fn accept(&self) -> Result<()> {
 		self.cache.store(self.last.load());
-		if self.is_stateful {
-			py_call_method!(py, self.inner, "accept")?;
-		}
-		Ok(())
+		self.prior.accept()
 	}
 
-	pub fn reject(&self, py: Python) -> Result<()> {
-		if self.is_stateful {
-			py_call_method!(py, self.inner, "reject")?;
-		}
-		Ok(())
+	pub fn reject(&self) -> Result<()> {
+		self.prior.reject()
 	}
 
-	pub fn into_inner(self) -> Py<PyAny> {
-		self.inner
+	pub fn into_inner(self) -> Prior {
+		self.prior
 	}
 }
 
@@ -82,16 +184,12 @@ impl<'py> FromPyObject<'_, 'py> for PyPrior {
 	type Error = PyErr;
 
 	fn extract(obj: Borrowed<'_, 'py, PyAny>) -> PyResult<Self> {
-		py_check_method!(obj, "probability");
-		py_check_method!(obj, "is_changed");
-		let is_stateful = py_has_method!(obj, "accept");
-
-		let cache = py_call_method!(obj, "probability")?
-			.extract::<f64>()?;
+		let prior: Prior = obj.extract()?;
+		let cache = prior.probability()?;
 
 		Ok(Self {
+			prior,
 			inner: obj.to_owned().unbind(),
-			is_stateful,
 
 			cache: cache.into(),
 			last: f64::NAN.into(),

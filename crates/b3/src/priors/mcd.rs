@@ -23,7 +23,7 @@ impl MarkovChainDistribution {
 		Self { param, shape }
 	}
 
-	fn probability(&self) -> f64 {
+	pub(crate) fn probability(&self) -> f64 {
 		let values = self.param.get().inner();
 
 		let mut out = -values[0].ln();
@@ -39,7 +39,7 @@ impl MarkovChainDistribution {
 		out
 	}
 
-	fn is_changed(&self) -> bool {
+	pub(crate) fn is_changed(&self) -> bool {
 		self.param.get().is_changed()
 	}
 }
