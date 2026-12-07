@@ -6,8 +6,8 @@ from ..._aspartik_rust_impl._b3_rust_impl import (
     ConstantPopulation as ConstantPopulation,
     Distribution as Distribution,
     ExponentialGrowth as ExponentialGrowth,
+    MarkovChainDistribution as MarkovChainDistribution,
     Monophyly as Monophyly,
     SymmetricDirichlet as SymmetricDirichlet,
     Yule as Yule,
 )
-from ._mcd import MarkovChainDistribution as MarkovChainDistribution

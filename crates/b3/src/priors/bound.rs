@@ -95,8 +95,8 @@ impl PyBound {
 ///
 /// See [`PyBound`] for details.
 #[derive(Debug)]
-#[pyclass(name = "BoundInt", module = "aspartik.b3.priors", frozen)]
-pub struct PyBoundInt {
+#[pyclass(module = "aspartik.b3.priors", frozen)]
+pub struct BoundInt {
 	param: Py<PyIntVector>,
 	#[pyo3(get)]
 	lower: Option<i64>,
@@ -105,16 +105,16 @@ pub struct PyBoundInt {
 }
 
 #[pymethods]
-impl PyBoundInt {
+impl BoundInt {
 	#[new]
 	#[pyo3(signature = (param, lower = Some(0), upper = None))]
 	fn new(
-		param: Bound<'_, PyIntVector>,
+		param: Py<PyIntVector>,
 		lower: Option<i64>,
 		upper: Option<i64>,
 	) -> Self {
 		Self {
-			param: param.clone().unbind(),
+			param,
 			lower,
 			upper,
 		}

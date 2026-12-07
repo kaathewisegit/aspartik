@@ -15,7 +15,7 @@ pub use data::tree::{Internal, Leaf, Node};
 pub use int_vector::{IntVector, PyIntVector};
 pub use real::{PyReal, Real};
 pub use real_vector::{PyRealVector, RealVector};
-pub use referents::{PyMRCA, PyRoot};
+pub use referents::{MRCA, Root};
 pub use tree::{DatedTree, PyDatedTree};
 
 pub trait Parameter {

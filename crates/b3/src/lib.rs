@@ -42,12 +42,13 @@ pub mod pymodule {
 			ClassvecFlip, FixedHeightSPR, Proposal, SubtreeLeap,
 		},
 		parameters::{
-			Internal, Leaf, PyClassVector, PyDatedTree,
-			PyIntVector, PyMRCA, PyReal, PyRealVector, PyRoot,
+			Internal, Leaf, MRCA, PyClassVector, PyDatedTree,
+			PyIntVector, PyReal, PyRealVector, Root,
 		},
 		priors::{
-			BayesianSkyline, BirthDeathSkyline, ConstantPopulation,
-			ExponentialGrowth, Monophyly, PyBound, PyBoundInt,
+			BayesianSkyline, BirthDeathSkyline, BoundInt,
+			ConstantPopulation, ExponentialGrowth,
+			MarkovChainDistribution, Monophyly, PyBound,
 			PyDistribution, SymmetricDirichlet, Yule,
 		},
 		substitution::{GTR, GenericSubstitution, HKY, JC, K80},

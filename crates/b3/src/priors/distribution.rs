@@ -1,14 +1,14 @@
 use pyo3::{exceptions::PyTypeError, prelude::*};
 
-use crate::parameters::{PyMRCA, PyReal, PyRealVector, PyRoot};
+use crate::parameters::{MRCA, PyReal, PyRealVector, Root};
 use util::py_bail;
 
 #[derive(Debug)]
 enum DistributionParam {
 	Real(Py<PyReal>),
 	Vector(Py<PyRealVector>),
-	Root(Py<PyRoot>),
-	Mrca(Py<PyMRCA>),
+	Root(Py<Root>),
+	Mrca(Py<MRCA>),
 }
 
 impl DistributionParam {
@@ -46,9 +46,9 @@ impl PyDistribution {
 			DistributionParam::Real(real.clone().unbind())
 		} else if let Ok(vector) = obj.cast::<PyRealVector>() {
 			DistributionParam::Vector(vector.clone().unbind())
-		} else if let Ok(root) = obj.cast::<PyRoot>() {
+		} else if let Ok(root) = obj.cast::<Root>() {
 			DistributionParam::Root(root.clone().unbind())
-		} else if let Ok(mrca) = obj.cast::<PyMRCA>() {
+		} else if let Ok(mrca) = obj.cast::<MRCA>() {
 			DistributionParam::Mrca(mrca.clone().unbind())
 		} else {
 			py_bail!(

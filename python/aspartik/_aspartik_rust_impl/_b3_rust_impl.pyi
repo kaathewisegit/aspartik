@@ -281,6 +281,15 @@ class Distribution(Prior):
     def is_changed(self) -> bool: ...
 
 @dataclass
+class MarkovChainDistribution(Prior):
+    param: RealVector
+    shape: float = 1.0
+
+    # Prior
+    def probability(self) -> float: ...
+    def is_changed(self) -> bool: ...
+
+@dataclass
 class SymmetricDirichlet(Prior):
     vec: RealVector
     sum: float

@@ -5,13 +5,13 @@ use data::tree::Internal;
 use util::py_bail;
 
 /// Reference to the root node of a tree
-#[pyclass(name = "Root", module = "aspartik.b3.parameters", frozen)]
-pub struct PyRoot {
+#[pyclass(module = "aspartik.b3.parameters", frozen)]
+pub struct Root {
 	tree: Py<PyDatedTree>,
 }
 
 #[pymethods]
-impl PyRoot {
+impl Root {
 	#[new]
 	fn new(tree: Py<PyDatedTree>) -> Self {
 		Self { tree }
@@ -29,14 +29,14 @@ impl PyRoot {
 }
 
 /// Reference to the most recent common ancestor of a set of nodes
-#[pyclass(name = "MRCA", module = "aspartik.b3.parameters", frozen)]
-pub struct PyMRCA {
+#[pyclass(module = "aspartik.b3.parameters", frozen)]
+pub struct MRCA {
 	tree: Py<PyDatedTree>,
 	nodes: Vec<Node>,
 }
 
 #[pymethods]
-impl PyMRCA {
+impl MRCA {
 	#[new]
 	fn new(tree: Py<PyDatedTree>, nodes: Vec<Node>) -> PyResult<Self> {
 		if nodes.len() < 2 {

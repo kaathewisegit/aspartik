@@ -11,15 +11,17 @@ mod bound;
 mod coalescent;
 mod dirichlet;
 mod distribution;
+mod mcd;
 mod monophyly;
 mod skyline;
 mod yule;
 
 pub use bdsky::BirthDeathSkyline;
-pub use bound::{PyBound, PyBoundInt};
+pub use bound::{BoundInt, PyBound};
 pub use coalescent::{ConstantPopulation, ExponentialGrowth};
 pub use dirichlet::SymmetricDirichlet;
 pub use distribution::PyDistribution;
+pub use mcd::MarkovChainDistribution;
 pub use monophyly::Monophyly;
 pub use skyline::BayesianSkyline;
 pub use yule::Yule;
