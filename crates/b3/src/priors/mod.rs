@@ -57,10 +57,7 @@ impl Prior {
 				Ok(prior.get().probability())
 			}
 			Self::Distribution(prior) => {
-				let result = Python::attach(|py| {
-					prior.get().probability(py)
-				});
-				Ok(result?)
+				Ok(prior.get().probability()?)
 			}
 			Self::MarkovChainDistribution(prior) => {
 				Ok(prior.get().probability())

@@ -9,6 +9,7 @@ authors.workspace = true
 [dependencies]
 bitmap = { workspace = true }
 data = { workspace = true }
+distributions = { workspace = true }
 rng = { workspace = true }
 sk = { workspace = true }
 util = { workspace = true }

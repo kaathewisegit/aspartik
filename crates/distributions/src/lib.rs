@@ -5,6 +5,10 @@ use pyo3::{exceptions::PyTypeError, prelude::*};
 use rng::PyRng;
 use util::{py_bail, py_call_method, py_has_method};
 
+mod enums;
+
+pub use enums::ContinuousDistribution;
+
 macro_rules! wrapper {
 	(
 		$class:ident {

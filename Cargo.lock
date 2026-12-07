@@ -66,6 +66,7 @@ dependencies = [
  "computare-special",
  "cudarc",
  "data",
+ "distributions",
  "fork_union",
  "parking_lot",
  "picoarrow",
