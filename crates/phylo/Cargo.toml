@@ -1,0 +1,31 @@
+[package]
+name = "phylo"
+
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+bitmap = { workspace = true }
+data = { workspace = true }
+rng = { workspace = true }
+sk = { workspace = true }
+util = { workspace = true }
+verbatim = { workspace = true }
+
+anyhow = { workspace = true }
+blake3 = { workspace = true }
+bytemuck = { workspace = true, features = ["derive", "extern_crate_alloc"] }
+computare-buffer = { workspace = true }
+computare-distributions = { workspace = true }
+computare-linalg = { workspace = true }
+cudarc = { workspace = true, features = ["driver", "nvrtc", "dynamic-loading", "cuda-13000", "std"] }
+fork_union = { workspace = true }
+parking_lot = { workspace = true }
+picoarrow = { workspace = true }
+pyo3 = { workspace = true }
+rand = { workspace = true, features = ["alloc"] }
+
+[lints]
+workspace = true

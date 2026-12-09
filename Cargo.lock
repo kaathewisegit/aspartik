@@ -57,23 +57,16 @@ name = "b3"
 version = "0.1.0-alpha.24"
 dependencies = [
  "anyhow",
- "bitmap",
- "blake3",
  "bytemuck",
- "computare-buffer",
  "computare-distributions",
- "computare-linalg",
  "computare-special",
- "cudarc",
- "data",
  "distributions",
- "fork_union",
  "parking_lot",
+ "phylo",
  "picoarrow",
  "pyo3",
  "rand",
  "rng",
- "sk",
  "util",
  "verbatim",
 ]
@@ -429,6 +422,30 @@ dependencies = [
  "redox_syscall",
  "smallvec 1.16.6",
  "windows-link",
+]
+
+[[package]]
+name = "phylo"
+version = "0.1.0-alpha.24"
+dependencies = [
+ "anyhow",
+ "bitmap",
+ "blake3",
+ "bytemuck",
+ "computare-buffer",
+ "computare-distributions",
+ "computare-linalg",
+ "cudarc",
+ "data",
+ "fork_union",
+ "parking_lot",
+ "picoarrow",
+ "pyo3",
+ "rand",
+ "rng",
+ "sk",
+ "util",
+ "verbatim",
 ]
 
 [[package]]

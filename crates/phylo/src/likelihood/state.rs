@@ -13,7 +13,7 @@ use util::atomic::{MonotonicBool, MonotonicF64};
 
 #[pyclass(module = "aspartik.b3.likelihoods", frozen)]
 pub struct StateLikelihood {
-	pub(crate) calculator: Mutex<StateCalculator>,
+	pub calculator: Mutex<StateCalculator>,
 
 	substitution: Mutex<Substitution>,
 	clock: Py<PyClock>,

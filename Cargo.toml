@@ -10,6 +10,7 @@ members = [
 	"crates/sk",
 	"crates/util",
 	"crates/verbatim",
+	"crates/phylo",
 ]
 
 [workspace.package]
@@ -50,6 +51,7 @@ rng = { version = "0.1.0-alpha.24", path = "crates/rng" }
 sk = { version = "0.1.0-alpha.24", path = "crates/sk" }
 util = { version = "0.1.0-alpha.24", path = "crates/util" }
 verbatim = { version = "0.1.0-alpha.24", path = "crates/verbatim" }
+phylo = { version = "0.1.0-alpha.24", path = "crates/phylo" }
 
 [workspace.lints.clippy]
 branches_sharing_code = "warn"

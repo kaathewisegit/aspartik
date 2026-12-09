@@ -1,19 +1,15 @@
 #![allow(clippy::needless_range_loop)]
 
-pub mod beast_eigen;
-pub mod calculator;
 pub mod callback;
-pub mod clock;
-pub mod likelihood;
 pub mod mcmc;
 pub mod operators;
-pub mod parameters;
 pub mod priors;
-pub mod substitution;
-mod transitions;
 
 pub use callback::PyCallback;
-pub use transitions::Transitions;
+pub use phylo::Transitions;
+pub use phylo::{
+	beast_eigen, calculator, clock, likelihood, parameters, substitution,
+};
 
 use pyo3::prelude::*;
 
