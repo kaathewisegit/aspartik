@@ -15,7 +15,10 @@ use std::{
 	slice,
 };
 
-use crate::{clock::PyClock, impl_pyparameter_common, parameters::Parameter};
+use crate::{
+	clock::PyClock, impl_pyparameter_common, likelihood::ReactiveTree,
+	parameters::Parameter,
+};
 use bitmap::Bitmap;
 use data::{
 	PyTaxonSet, TaxonSet,
@@ -56,6 +59,24 @@ pub struct DatedTree {
 	updated_partials: Bitmap,
 	/// A bitmap of nodes whose parents were updated
 	updated_propagatons: Bitmap,
+}
+
+impl ReactiveTree for DatedTree {
+	fn partials_lists(
+		&self,
+		internals: &mut Vec<u32>,
+		children: &mut Vec<[u32; 2]>,
+	) {
+		DatedTree::partials_lists(self, internals, children);
+	}
+
+	fn propagation_lists(
+		&self,
+		nodes: &mut Vec<u32>,
+		children: &mut Vec<[u32; 2]>,
+	) -> usize {
+		DatedTree::propagation_lists(self, nodes, children)
+	}
 }
 
 impl DatedTree {
@@ -464,11 +485,11 @@ impl DatedTree {
 		}
 		let num_updated_leaves = nodes.len();
 
-		INTERNALS.with_borrow_mut(|scratch_internals| {
+		INTERNALS.with_borrow_mut(|internals| {
 			QUEUE.with_borrow_mut(|queue| {
 				let updated = self.updated_internals(
 					&self.updated_propagatons,
-					scratch_internals,
+					internals,
 					queue,
 				);
 				self.children_list(updated, children);

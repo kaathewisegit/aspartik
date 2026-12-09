@@ -117,7 +117,7 @@ impl StateLikelihood {
 		let likelihood = self
 			.calculator
 			.lock()
-			.likelihood(tree, &self.transitions.lock())?;
+			.likelihood(&*tree, &self.transitions.lock())?;
 		self.last.store(likelihood);
 		Ok(likelihood)
 	}

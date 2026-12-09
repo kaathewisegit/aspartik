@@ -148,7 +148,7 @@ impl GammaLikelihood {
 			// accesses will be disjoint due to `for_n`.
 			let calculator = unsafe { &mut *calc_ptr.get(i) };
 
-			calculator.propose(&tree, transition).unwrap();
+			calculator.propose(&*tree, transition).unwrap();
 		});
 
 		let num_patterns = calculators[0].num_patterns();

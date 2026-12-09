@@ -11,7 +11,7 @@ use cudarc::{
 use std::sync::Arc;
 
 use super::{Calculator, cccl_qual_path, cuda_path};
-use crate::{Transitions, parameters::DatedTree};
+use crate::{Transitions, likelihood::ReactiveTree};
 use sk::EditBuf;
 
 type Row = [f64; 4];
@@ -78,7 +78,7 @@ pub struct CudaPropagationsCalculator {
 impl Calculator<f64> for CudaPropagationsCalculator {
 	fn propose(
 		&mut self,
-		tree: &DatedTree,
+		tree: &dyn ReactiveTree,
 		transitions: &Transitions,
 	) -> Result<()> {
 		let frequencies =

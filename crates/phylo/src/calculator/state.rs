@@ -4,12 +4,11 @@ use computare_linalg::{
 	Matrix, MatrixRef, Vector,
 	ops::{apply_left, scale_vec, vec_dot_u, vec_hadamard_u, vec_max_abs},
 };
-use parking_lot::MutexGuard;
 use sk::EditBuf;
 
 use std::slice::{from_raw_parts, from_raw_parts_mut};
 
-use crate::{Transitions, parameters::DatedTree};
+use crate::{Transitions, likelihood::ReactiveTree};
 
 pub struct StateCalculator {
 	num_states: usize,
@@ -44,11 +43,10 @@ pub struct StateCalculator {
 impl StateCalculator {
 	pub fn likelihood(
 		&mut self,
-		tree: MutexGuard<DatedTree>,
+		tree: &dyn ReactiveTree,
 		transitions: &Transitions,
 	) -> Result<f64> {
 		tree.partials_lists(&mut self.internals, &mut self.children);
-		drop(tree);
 
 		self.set_selectors();
 

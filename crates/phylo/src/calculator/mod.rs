@@ -3,7 +3,7 @@ use pyo3::{prelude::*, types::PyType};
 
 use std::{borrow::BorrowMut, env};
 
-use crate::{Transitions, parameters::DatedTree};
+use crate::{Transitions, likelihood::ReactiveTree};
 
 mod cpu4;
 mod cuda_partials;
@@ -55,7 +55,7 @@ pub trait Calculator<F> {
 	/// Calculate tree likelihood
 	fn propose(
 		&mut self,
-		tree: &DatedTree,
+		tree: &dyn ReactiveTree,
 		transitions: &Transitions,
 	) -> Result<()>;
 

@@ -3,7 +3,7 @@ use pyo3::prelude::*;
 
 use std::collections::HashMap;
 
-use data::{DnaNucleotide, Msa, seq::Character};
+use data::{DnaNucleotide, Msa, seq::Character, tree::RootedTree};
 
 mod compound;
 mod dna;
@@ -16,6 +16,24 @@ pub use dna::DnaLikelihood;
 pub use gamma::GammaLikelihood;
 pub use hetero::HeteroLikelihood;
 pub use state::StateLikelihood;
+
+/// A tree which tracks which nodes have to be recalculated
+pub trait ReactiveTree: RootedTree {
+	/// Nodes whose children or child edges have changed
+	fn partials_lists(
+		&self,
+		internals: &mut Vec<u32>,
+		children: &mut Vec<[u32; 2]>,
+	);
+
+	/// Updated nodes whose parent edge has changed, returns the number of
+	/// updated leaves
+	fn propagation_lists(
+		&self,
+		nodes: &mut Vec<u32>,
+		children: &mut Vec<[u32; 2]>,
+	) -> usize;
+}
 
 #[derive(FromPyObject, IntoPyObject)]
 pub enum Likelihood {

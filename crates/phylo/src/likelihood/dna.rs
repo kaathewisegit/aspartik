@@ -92,7 +92,7 @@ impl DnaLikelihood {
 
 		self.launched_update.store(true);
 		let mut calculator = self.calculator.lock();
-		calculator.propose(&tree, &self.transitions.lock())?;
+		calculator.propose(&*tree, &self.transitions.lock())?;
 		let likelihood =
 			weighted_sum(calculator.likelihoods(), &self.weights);
 		self.last.store(likelihood);
