@@ -1,9 +1,8 @@
 use anyhow::Result;
 use computare_linalg::MatrixRef;
 
-use crate::{
-	SkSliceBuf, parameters::DatedTree, substitution::SubstitutionModel,
-};
+use crate::{parameters::DatedTree, substitution::SubstitutionModel};
+use sk::SkSliceBuf;
 
 pub struct Transitions {
 	num_states: usize,

@@ -3,7 +3,7 @@ use computare_buffer::SliceBuffer;
 
 use std::ops::Index;
 
-use sk::EditBuf;
+use crate::EditBuf;
 
 pub struct SkSliceBuf<T: Copy> {
 	edits: EditBuf,

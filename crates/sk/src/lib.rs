@@ -38,6 +38,8 @@
 
 mod editbuf;
 mod epoch;
+mod slice_buf;
 
 pub use editbuf::EditBuf;
 pub use epoch::EpochBuf;
+pub use slice_buf::SkSliceBuf;

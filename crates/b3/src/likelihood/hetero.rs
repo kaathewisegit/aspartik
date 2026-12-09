@@ -5,7 +5,7 @@ use pyo3::prelude::*;
 
 use super::{deduplicate, log_sum_exp};
 use crate::{
-	SkSliceBuf, Transitions,
+	Transitions,
 	calculator::{Calculator, CalculatorConfig},
 	clock::PyClock,
 	parameters::{Parameter, PyDatedTree},
@@ -13,6 +13,7 @@ use crate::{
 };
 use data::PyMsa;
 use picoarrow::array::{ArrayF64, ArrayFixedSizeList, NonNullable};
+use sk::SkSliceBuf;
 use util::atomic::{MonotonicBool, MonotonicF64};
 
 #[pyclass(module = "aspartik.b3.likelihoods", frozen)]

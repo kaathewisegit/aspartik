@@ -8,6 +8,8 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+computare-buffer = { workspace = true }
+bytemuck = { workspace = true }
 
 [dev-dependencies]
 arbitrary = { workspace = true }
