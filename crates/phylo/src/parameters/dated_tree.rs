@@ -12,7 +12,6 @@ use std::{
 	cell::RefCell,
 	cmp::{max, min},
 	collections::VecDeque,
-	slice,
 };
 
 use crate::{
@@ -190,7 +189,7 @@ impl DatedTree {
 				continue;
 			};
 
-			let (left, right) = self.children_of(internal);
+			let [left, right] = self.children_of(internal);
 			let max = f64::max(
 				heights[left.usize()],
 				heights[right.usize()],
@@ -302,7 +301,7 @@ impl DatedTree {
 			if let Some(leaf) = self.as_leaf(node) {
 				clade_founder[leaf.usize()] = leaf.0
 			} else if let Some(internal) = self.as_internal(node) {
-				let (left, right) = self.children_of(internal);
+				let [left, right] = self.children_of(internal);
 				clade_founder[internal.usize()] = min(
 					clade_founder[left.usize()],
 					clade_founder[right.usize()],
@@ -319,7 +318,7 @@ impl DatedTree {
 				continue;
 			};
 
-			let (left, right) = self.children_of(internal);
+			let [left, right] = self.children_of(internal);
 
 			let splitter = max(
 				clade_founder[left.usize()],
@@ -336,7 +335,7 @@ impl DatedTree {
 		for label in (1..num_leaves).rev() {
 			let splitter_node =
 				Internal(splitter_to_node[label as usize]);
-			let (left, right) = self.children_of(splitter_node);
+			let [left, right] = self.children_of(splitter_node);
 
 			let sibling = if clade_founder[left.usize()] == label {
 				right
@@ -431,7 +430,7 @@ impl DatedTree {
 		queue.push_back(self.root());
 
 		while let Some(node) = queue.pop_front() {
-			let (left, right) = self.children_of(node);
+			let [left, right] = self.children_of(node);
 
 			if bitmap.at(left.usize())
 				&& let Some(left) = self.as_internal(left)
@@ -458,7 +457,7 @@ impl DatedTree {
 		children: &mut Vec<[u32; 2]>,
 	) {
 		for internal in internals {
-			let (left, right) = self.children_of(*internal);
+			let [left, right] = self.children_of(*internal);
 			if left < right {
 				children.push([left.u32(), right.u32()]);
 			} else {
@@ -538,7 +537,7 @@ impl DatedTree {
 	) -> Result<()> {
 		self.parents[new_child.usize()] = parent.0;
 
-		let (left, right) = self.children_of(parent);
+		let [left, right] = self.children_of(parent);
 		let idx = (parent.0 - self.num_leaves()) as usize * 2;
 
 		if old_child == left {
@@ -582,7 +581,7 @@ impl DatedTree {
 			self.mark_edge_updated(self.edge_index(node));
 		}
 		if let Some(node) = self.as_internal(node) {
-			let (left, right) = self.children_of(node);
+			let [left, right] = self.children_of(node);
 			self.mark_edge_updated(self.edge_index(left));
 			self.mark_edge_updated(self.edge_index(right));
 		}
@@ -624,7 +623,7 @@ impl DatedTree {
 			return true;
 		};
 
-		let (left, right) = self.children_of(internal);
+		let [left, right] = self.children_of(internal);
 
 		height > self.height_of(left) && height > self.height_of(right)
 	}
@@ -654,7 +653,7 @@ impl DatedTree {
 		}
 
 		for node in self.internals() {
-			let (left, right) = self.children_of(node);
+			let [left, right] = self.children_of(node);
 
 			ensure!(
 				self.height_of(*node) > self.height_of(left),
@@ -701,7 +700,7 @@ impl DatedTree {
 
 		let mut is_child = vec![false; self.num_nodes() as usize];
 		for node in self.internals() {
-			let (left, right) = self.children_of(node);
+			let [left, right] = self.children_of(node);
 			is_child[left.usize()] = true;
 			is_child[right.usize()] = true;
 		}
@@ -716,10 +715,6 @@ impl DatedTree {
 		self.num_internals
 	}
 
-	pub fn num_leaves(&self) -> u32 {
-		self.num_leaves
-	}
-
 	pub fn num_edges(&self) -> u32 {
 		self.num_internals() * 2
 	}
@@ -732,32 +727,8 @@ impl DatedTree {
 		node.0 < self.num_leaves()
 	}
 
-	pub fn as_internal(&self, node: Node) -> Option<Internal> {
-		if self.is_internal(node) {
-			Some(Internal(node.0))
-		} else {
-			None
-		}
-	}
-
-	pub fn as_leaf(&self, node: Node) -> Option<Leaf> {
-		if self.is_leaf(node) {
-			Some(Leaf(node.0))
-		} else {
-			None
-		}
-	}
-
 	pub fn height_of(&self, node: Node) -> f64 {
 		self.heights[node.usize()]
-	}
-
-	pub fn children_of(&self, node: Internal) -> (Node, Node) {
-		let offset = (node.0 - self.num_leaves()) as usize * 2;
-		let left = self.children[offset];
-		let right = self.children[offset + 1];
-
-		(Node(left), Node(right))
 	}
 
 	pub fn other_child(
@@ -765,7 +736,7 @@ impl DatedTree {
 		parent: Internal,
 		child: Node,
 	) -> Result<Node> {
-		let (left, right) = self.children_of(parent);
+		let [left, right] = self.children_of(parent);
 		if child == left {
 			Ok(right)
 		} else if child == right {
@@ -810,7 +781,7 @@ impl DatedTree {
 	}
 
 	pub fn is_grandparent(&self, node: Internal) -> bool {
-		let (left, right) = self.children_of(node);
+		let [left, right] = self.children_of(node);
 		self.is_internal(left) && self.is_internal(right)
 	}
 
@@ -984,6 +955,10 @@ impl RootedTree for DatedTree {
 		Internal(self.root.0)
 	}
 
+	fn num_leaves(&self) -> u32 {
+		self.num_leaves
+	}
+
 	fn parent_of(&self, node: Node) -> Option<Internal> {
 		if self.parents[node.usize()] != TOMBSTONE {
 			Some(Internal(self.parents[node.usize()]))
@@ -992,20 +967,11 @@ impl RootedTree for DatedTree {
 		}
 	}
 
-	fn children_of(&self, node: Internal) -> &[Node] {
-		if self.is_leaf(*node) {
-			return &[];
-		}
+	type Children<'a> = [Node; 2];
+
+	fn children_of(&self, node: Internal) -> [Node; 2] {
 		let offset = (node.0 - self.num_leaves()) as usize * 2;
-		let slice = &self.children[offset..offset + 2];
-		// SAFETY: Node is a transparent wrapper over u32
-		let slice: &[Node] = unsafe {
-			slice::from_raw_parts(
-				slice.as_ptr() as *const Node,
-				slice.len(),
-			)
-		};
-		slice
+		[Node(self.children[offset]), Node(self.children[offset + 1])]
 	}
 
 	fn name_of(&self, node: Node) -> &str {
@@ -1317,7 +1283,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		py: Python<'py>,
 		node: Internal,
 	) -> Result<(Bound<'py, PyAny>, Bound<'py, PyAny>)> {
-		let (left, right) = self.inner().children_of(node);
+		let [left, right] = self.inner().children_of(node);
 
 		let (left, right) = (
 			left.into_pyobject(py, self.num_leaves())?,

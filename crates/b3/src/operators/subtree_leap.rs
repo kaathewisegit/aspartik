@@ -213,7 +213,7 @@ fn intersections(
 	if tree.height_of(node) < height {
 		destinations.push((node, height));
 	} else if let Some(internal) = tree.as_internal(node) {
-		let (left, right) = tree.children_of(internal);
+		let [left, right] = tree.children_of(internal);
 
 		intersections(destinations, tree, left, height);
 		intersections(destinations, tree, right, height);

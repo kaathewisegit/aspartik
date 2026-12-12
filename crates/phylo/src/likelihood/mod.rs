@@ -3,7 +3,7 @@ use pyo3::prelude::*;
 
 use std::collections::HashMap;
 
-use data::{DnaNucleotide, Msa, seq::Character, tree::RootedTree};
+use data::{DnaNucleotide, Msa, seq::Character};
 
 mod compound;
 mod dna;
@@ -18,7 +18,7 @@ pub use hetero::HeteroLikelihood;
 pub use state::StateLikelihood;
 
 /// A tree which tracks which nodes have to be recalculated
-pub trait ReactiveTree: RootedTree {
+pub trait ReactiveTree {
 	/// Nodes whose children or child edges have changed
 	fn partials_lists(
 		&self,

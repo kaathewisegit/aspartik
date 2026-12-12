@@ -146,45 +146,44 @@ pub fn parse_newick<'a>(tree: &mut TreeBuilder, newick: &'a str) -> Result<()> {
 	Ok(())
 }
 
+enum Frame {
+	Open(Node),
+	Close(Node),
+	Comma,
+}
+
 pub fn serialize_newick<T: RootedTree + ?Sized>(
 	tree: &T,
 	f: &mut Formatter<'_>,
 ) -> fmt::Result {
 	let root = tree.root();
 
-	let mut parents = vec![Node::from(root)];
-	let mut children = vec![tree.children_of(root)];
+	let mut stack = vec![Frame::Open(Node::from(root))];
 
-	f.write_str("(")?;
-
-	while !parents.is_empty() {
-		let Some((&first, rest)) =
-			children.last_mut().unwrap().split_first()
-		else {
-			f.write_str(")")?;
-			children.pop();
-			let parent = parents.pop().unwrap();
-			write_node(tree, parent, f)?;
-			if !children.is_empty()
-				&& !children.last().unwrap().is_empty()
-			{
-				f.write_str(",")?;
+	while let Some(frame) = stack.pop() {
+		match frame {
+			Frame::Comma => f.write_str(",")?,
+			Frame::Close(node) => {
+				f.write_str(")")?;
+				write_node(tree, node, f)?;
 			}
-			continue;
-		};
-
-		*children.last_mut().unwrap() = rest;
-
-		let first_children = tree.children_of(Internal(first.0));
-		if first_children.is_empty() {
-			write_node(tree, first, f)?;
-			if !rest.is_empty() {
-				f.write_str(",")?;
+			Frame::Open(node) => {
+				let Some(node) = tree.as_internal(node) else {
+					write_node(tree, node, f)?;
+					continue;
+				};
+				let children =
+					tree.children_of(Internal(node.0));
+				f.write_str("(")?;
+				stack.push(Frame::Close(*node));
+				let cs = children.as_ref();
+				for (i, &child) in cs.iter().enumerate().rev() {
+					if i + 1 < cs.len() {
+						stack.push(Frame::Comma);
+					}
+					stack.push(Frame::Open(child));
+				}
 			}
-		} else {
-			parents.push(first);
-			children.push(first_children);
-			f.write_str("(")?;
 		}
 	}
 
@@ -192,7 +191,6 @@ pub fn serialize_newick<T: RootedTree + ?Sized>(
 
 	Ok(())
 }
-
 fn write_node<T: RootedTree + ?Sized>(
 	tree: &T,
 	node: Node,

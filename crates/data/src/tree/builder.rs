@@ -285,9 +285,19 @@ impl RootedTree for TreeBuilder {
 		Internal(self.root.0)
 	}
 
+	fn num_leaves(&self) -> u32 {
+		self.nodes().filter(|&node| self.is_leaf(node)).count() as u32
+	}
+
+	fn is_leaf(&self, node: Node) -> bool {
+		self.is_leaf(node)
+	}
+
 	fn parent_of(&self, node: Node) -> Option<Internal> {
 		self.parent_of(node).map(|parent| Internal(parent.0))
 	}
+
+	type Children<'a> = &'a [Node];
 
 	fn children_of(&self, node: Internal) -> &[Node] {
 		self.children_of(*node)

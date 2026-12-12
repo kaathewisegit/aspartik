@@ -104,11 +104,33 @@ nodes_2!(Internal);
 pub trait RootedTree {
 	fn num_nodes(&self) -> u32;
 
+	fn num_leaves(&self) -> u32;
+
+	fn is_leaf(&self, node: Node) -> bool {
+		node.0 < self.num_leaves()
+	}
+
+	fn is_internal(&self, node: Node) -> bool {
+		!self.is_leaf(node)
+	}
+
+	fn as_leaf(&self, node: Node) -> Option<Leaf> {
+		self.is_leaf(node).then_some(Leaf(node.0))
+	}
+
+	fn as_internal(&self, node: Node) -> Option<Internal> {
+		self.is_internal(node).then_some(Internal(node.0))
+	}
+
 	fn root(&self) -> Internal;
 
 	fn parent_of(&self, node: Node) -> Option<Internal>;
 
-	fn children_of(&self, node: Internal) -> &[Node];
+	type Children<'a>: AsRef<[Node]> + 'a
+	where
+		Self: 'a;
+
+	fn children_of<'a>(&'a self, node: Internal) -> Self::Children<'a>;
 
 	/// Name of the taxon associated with the node
 	///
@@ -180,13 +202,17 @@ impl<T: RootedTree> Iterator for Postorder<'_, T> {
 
 	fn next(&mut self) -> Option<Node> {
 		while let Some(&node) = self.stack.last() {
-			let children = self.tree.children_of(Internal(node.0));
-
-			if children.is_empty() {
+			if self.tree.is_leaf(node) {
 				self.stack.pop();
 				self.prev = Some(node);
 				return Some(node);
 			}
+
+			let Some(internal) = self.tree.as_internal(node) else {
+				unreachable!()
+			};
+			let children = self.tree.children_of(internal);
+			let children = children.as_ref();
 
 			if self.prev == children.last().copied() {
 				self.stack.pop();
@@ -210,7 +236,14 @@ impl<T: RootedTree> Iterator for Preorder<'_, T> {
 
 	fn next(&mut self) -> Option<Node> {
 		let node = self.stack.pop()?;
-		self.stack.extend(self.tree.children_of(Internal(node.0)));
+		if let Some(internal) = self.tree.as_internal(node) {
+			self.stack.extend(self
+				.tree
+				.children_of(internal)
+				.as_ref()
+				.iter()
+				.copied());
+		}
 		Some(node)
 	}
 }

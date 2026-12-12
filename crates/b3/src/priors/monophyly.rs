@@ -4,6 +4,7 @@ use anyhow::Result;
 use pyo3::prelude::*;
 
 use crate::parameters::{Leaf, PyDatedTree};
+use data::tree::RootedTree;
 
 #[derive(Debug)]
 #[pyclass(module = "aspartik.b3.priors", frozen)]
@@ -46,7 +47,7 @@ impl Monophyly {
 		let mut queue = VecDeque::from([mrca]);
 		while let Some(internal) = queue.pop_front() {
 			count += 1;
-			let (left, right) = tree.children_of(internal);
+			let [left, right] = tree.children_of(internal);
 			if let Some(left) = tree.as_internal(left) {
 				queue.push_back(left);
 			}

@@ -5,7 +5,6 @@ use rand::{Rng, seq::SliceRandom};
 use std::{
 	cmp::{Reverse, max, min},
 	collections::BinaryHeap,
-	slice,
 };
 
 use super::{Internal, Leaf, Node, RootedTree, TOMBSTONE};
@@ -237,10 +236,6 @@ impl BinaryTree {
 		self.num_leaves * 2 - 1
 	}
 
-	pub fn num_leaves(&self) -> u32 {
-		self.num_leaves
-	}
-
 	pub fn num_internals(&self) -> u32 {
 		self.num_leaves - 1
 	}
@@ -278,19 +273,6 @@ impl BinaryTree {
 
 	pub fn is_internal(&self, node: Node) -> bool {
 		(self.num_leaves()..self.num_nodes()).contains(&node.0)
-	}
-
-	pub fn as_leaf(&self, node: Node) -> Option<Leaf> {
-		self.is_leaf(node).then_some(Leaf(node.0))
-	}
-
-	pub fn as_internal(&self, node: Node) -> Option<Internal> {
-		self.is_internal(node).then_some(Internal(node.0))
-	}
-
-	pub fn children_of(&self, node: Internal) -> [Node; 2] {
-		let offset = (node.0 - self.num_leaves()) as usize * 2;
-		[Node(self.children[offset]), Node(self.children[offset + 1])]
 	}
 
 	pub fn parent_of(&self, node: Node) -> Option<Internal> {
@@ -415,6 +397,10 @@ impl RootedTree for BinaryTree {
 		self.num_nodes()
 	}
 
+	fn num_leaves(&self) -> u32 {
+		self.num_leaves
+	}
+
 	fn root(&self) -> Internal {
 		self.root()
 	}
@@ -423,20 +409,11 @@ impl RootedTree for BinaryTree {
 		self.parent_of(node)
 	}
 
-	fn children_of(&self, node: Internal) -> &[Node] {
-		if self.is_leaf(*node) {
-			return &[];
-		}
+	type Children<'a> = [Node; 2];
+
+	fn children_of(&self, node: Internal) -> [Node; 2] {
 		let offset = (node.0 - self.num_leaves()) as usize * 2;
-		let slice = &self.children[offset..offset + 2];
-		// SAFETY: Node is a transparent wrapper over u32
-		let slice: &[Node] = unsafe {
-			slice::from_raw_parts(
-				slice.as_ptr() as *const Node,
-				slice.len(),
-			)
-		};
-		slice
+		[Node(self.children[offset]), Node(self.children[offset + 1])]
 	}
 
 	fn name_of(&self, node: Node) -> &str {
