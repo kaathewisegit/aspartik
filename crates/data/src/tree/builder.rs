@@ -2,7 +2,7 @@ use anyhow::{Context, Result, anyhow, ensure};
 use picoarrow::array::{Array, ArrayUtf8, NonNullable, Nullable};
 use smallvec::SmallVec;
 
-use super::{BinaryTree, Node, RootedTree, newick::parse_newick};
+use super::{BinaryTree, Internal, Node, RootedTree, newick::parse_newick};
 use crate::{TaxonMap, TaxonSet};
 use computare_buffer::Buffer;
 
@@ -281,16 +281,16 @@ impl RootedTree for TreeBuilder {
 		self.num_nodes()
 	}
 
-	fn root(&self) -> Node {
-		self.root
+	fn root(&self) -> Internal {
+		Internal(self.root.0)
 	}
 
-	fn parent_of(&self, node: Node) -> Option<Node> {
-		self.parent_of(node)
+	fn parent_of(&self, node: Node) -> Option<Internal> {
+		self.parent_of(node).map(|parent| Internal(parent.0))
 	}
 
-	fn children_of(&self, node: Node) -> &[Node] {
-		self.children_of(node)
+	fn children_of(&self, node: Internal) -> &[Node] {
+		self.children_of(*node)
 	}
 
 	fn name_of(&self, node: Node) -> &str {

@@ -1,4 +1,5 @@
 use anyhow::{Result, ensure};
+use data::tree::RootedTree;
 use parking_lot::Mutex;
 use pyo3::prelude::*;
 

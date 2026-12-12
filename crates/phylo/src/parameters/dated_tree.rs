@@ -712,10 +712,6 @@ impl DatedTree {
 		Ok(())
 	}
 
-	pub fn num_nodes(&self) -> u32 {
-		self.num_nodes
-	}
-
 	pub fn num_internals(&self) -> u32 {
 		self.num_internals
 	}
@@ -750,10 +746,6 @@ impl DatedTree {
 		} else {
 			None
 		}
-	}
-
-	pub fn root(&self) -> Internal {
-		Internal(self.root.0)
 	}
 
 	pub fn height_of(&self, node: Node) -> f64 {
@@ -804,14 +796,6 @@ impl DatedTree {
 		(Node(child), Internal(parent))
 	}
 
-	pub fn parent_of(&self, node: Node) -> Option<Internal> {
-		if self.parents[node.usize()] != TOMBSTONE {
-			Some(Internal(self.parents[node.usize()]))
-		} else {
-			None
-		}
-	}
-
 	pub fn depth(&self, mut node: Node) -> u32 {
 		let mut out = 0;
 		while let Some(parent) = self.parent_of(node) {
@@ -822,8 +806,7 @@ impl DatedTree {
 	}
 
 	pub fn mrca(&self, a: Node, b: Node) -> Internal {
-		let out = RootedTree::mrca(self, a, b);
-		self.as_internal(out).expect("unreachable")
+		RootedTree::mrca(self, a, b)
 	}
 
 	pub fn is_grandparent(&self, node: Internal) -> bool {
@@ -994,19 +977,23 @@ impl DatedTree {
 
 impl RootedTree for DatedTree {
 	fn num_nodes(&self) -> u32 {
-		self.num_nodes()
+		self.num_nodes
 	}
 
-	fn root(&self) -> Node {
-		*self.root()
+	fn root(&self) -> Internal {
+		Internal(self.root.0)
 	}
 
-	fn parent_of(&self, node: Node) -> Option<Node> {
-		self.parent_of(node).as_deref().copied()
+	fn parent_of(&self, node: Node) -> Option<Internal> {
+		if self.parents[node.usize()] != TOMBSTONE {
+			Some(Internal(self.parents[node.usize()]))
+		} else {
+			None
+		}
 	}
 
-	fn children_of(&self, node: Node) -> &[Node] {
-		if self.is_leaf(node) {
+	fn children_of(&self, node: Internal) -> &[Node] {
+		if self.is_leaf(*node) {
 			return &[];
 		}
 		let offset = (node.0 - self.num_leaves()) as usize * 2;

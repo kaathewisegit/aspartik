@@ -1,4 +1,5 @@
 use anyhow::Result;
+use data::tree::RootedTree;
 use pyo3::prelude::*;
 use rand::seq::IteratorRandom;
 

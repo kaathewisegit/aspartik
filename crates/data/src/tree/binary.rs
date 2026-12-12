@@ -415,16 +415,16 @@ impl RootedTree for BinaryTree {
 		self.num_nodes()
 	}
 
-	fn root(&self) -> Node {
-		self.root().into()
+	fn root(&self) -> Internal {
+		self.root()
 	}
 
-	fn parent_of(&self, node: Node) -> Option<Node> {
-		self.parent_of(node).as_deref().copied()
+	fn parent_of(&self, node: Node) -> Option<Internal> {
+		self.parent_of(node)
 	}
 
-	fn children_of(&self, node: Node) -> &[Node] {
-		if self.is_leaf(node) {
+	fn children_of(&self, node: Internal) -> &[Node] {
+		if self.is_leaf(*node) {
 			return &[];
 		}
 		let offset = (node.0 - self.num_leaves()) as usize * 2;

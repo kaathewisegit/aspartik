@@ -1,4 +1,5 @@
 use anyhow::{Context, Result, bail};
+use data::tree::RootedTree;
 use parking_lot::Mutex;
 use picoarrow::{
 	Field, Schema,

@@ -7,9 +7,10 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+data = { workspace = true }
 distributions = { workspace = true }
-rng = { workspace = true }
 phylo = { workspace = true }
+rng = { workspace = true }
 util = { workspace = true }
 verbatim = { workspace = true }
 

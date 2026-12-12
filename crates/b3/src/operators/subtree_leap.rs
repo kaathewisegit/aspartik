@@ -1,4 +1,5 @@
 use anyhow::Result;
+use data::tree::RootedTree;
 use parking_lot::Mutex;
 use pyo3::prelude::*;
 use rand::seq::IndexedRandom;

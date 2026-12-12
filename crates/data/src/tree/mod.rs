@@ -104,23 +104,33 @@ nodes_2!(Internal);
 pub trait RootedTree {
 	fn num_nodes(&self) -> u32;
 
-	fn root(&self) -> Node;
+	fn root(&self) -> Internal;
 
-	fn parent_of(&self, node: Node) -> Option<Node>;
+	fn parent_of(&self, node: Node) -> Option<Internal>;
 
-	fn children_of(&self, node: Node) -> &[Node];
+	fn children_of(&self, node: Internal) -> &[Node];
 
+	/// Name of the taxon associated with the node
+	///
+	/// Returns an empty string for unlabeled nodes.
 	fn name_of(&self, node: Node) -> &str;
 
+	/// Length of the node's parent edge
+	///
+	/// Returns `None` if the edge root
 	fn edge_length(&self, node: Node) -> Option<f64>;
 
-	fn mrca(&self, mut a: Node, mut b: Node) -> Node {
+	fn mrca(&self, mut a: Node, mut b: Node) -> Internal {
 		let (orig_a, orig_b) = (a, b);
 		while a != b {
-			a = self.parent_of(a).unwrap_or(orig_b);
-			b = self.parent_of(b).unwrap_or(orig_a);
+			a = self.parent_of(a)
+				.map(|parent| *parent)
+				.unwrap_or(orig_b);
+			b = self.parent_of(b)
+				.map(|parent| *parent)
+				.unwrap_or(orig_a);
 		}
-		a
+		Internal(a.0)
 	}
 
 	fn to_newick(&self) -> String {
@@ -143,7 +153,7 @@ pub trait RootedTree {
 	{
 		Postorder {
 			tree: self,
-			stack: vec![self.root()],
+			stack: vec![*self.root()],
 			prev: None,
 		}
 	}
@@ -154,7 +164,7 @@ pub trait RootedTree {
 	{
 		Preorder {
 			tree: self,
-			stack: vec![self.root()],
+			stack: vec![*self.root()],
 		}
 	}
 }
@@ -170,7 +180,7 @@ impl<T: RootedTree> Iterator for Postorder<'_, T> {
 
 	fn next(&mut self) -> Option<Node> {
 		while let Some(&node) = self.stack.last() {
-			let children = self.tree.children_of(node);
+			let children = self.tree.children_of(Internal(node.0));
 
 			if children.is_empty() {
 				self.stack.pop();
@@ -200,7 +210,7 @@ impl<T: RootedTree> Iterator for Preorder<'_, T> {
 
 	fn next(&mut self) -> Option<Node> {
 		let node = self.stack.pop()?;
-		self.stack.extend(self.tree.children_of(node));
+		self.stack.extend(self.tree.children_of(Internal(node.0)));
 		Some(node)
 	}
 }

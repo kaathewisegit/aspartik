@@ -1,7 +1,7 @@
 use pyo3::{PyResult, exceptions::PyValueError, prelude::*};
 
 use super::{Node, PyDatedTree};
-use data::tree::Internal;
+use data::tree::{Internal, RootedTree};
 use util::py_bail;
 
 /// Reference to the root node of a tree

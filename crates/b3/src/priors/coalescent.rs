@@ -1,5 +1,6 @@
 use anyhow::Result;
 use bytemuck::cast_slice;
+use data::tree::RootedTree;
 use parking_lot::Mutex;
 use pyo3::prelude::*;
 

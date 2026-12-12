@@ -60,6 +60,7 @@ dependencies = [
  "bytemuck",
  "computare-distributions",
  "computare-special",
+ "data",
  "distributions",
  "parking_lot",
  "phylo",

@@ -3,7 +3,7 @@ use logos::{Lexer, Logos};
 
 use std::fmt::{self, Formatter, Write};
 
-use super::{Node, RootedTree, TreeBuilder};
+use super::{Internal, Node, RootedTree, TreeBuilder};
 
 fn unquote(s: &str) -> &str {
 	&s[1..s.len() - 1]
@@ -152,7 +152,7 @@ pub fn serialize_newick<T: RootedTree + ?Sized>(
 ) -> fmt::Result {
 	let root = tree.root();
 
-	let mut parents = vec![root];
+	let mut parents = vec![Node::from(root)];
 	let mut children = vec![tree.children_of(root)];
 
 	f.write_str("(")?;
@@ -175,7 +175,7 @@ pub fn serialize_newick<T: RootedTree + ?Sized>(
 
 		*children.last_mut().unwrap() = rest;
 
-		let first_children = tree.children_of(first);
+		let first_children = tree.children_of(Internal(first.0));
 		if first_children.is_empty() {
 			write_node(tree, first, f)?;
 			if !rest.is_empty() {
