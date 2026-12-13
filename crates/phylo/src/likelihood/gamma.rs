@@ -221,5 +221,7 @@ fn update_categories(alpha: &Real, categories: &mut EpochBuf<f64>) {
 	for i in 0..num_categories {
 		let modifier = categories[i];
 		categories[i] = modifier / mean;
+		print!("{} ", categories[i]);
 	}
+	println!();
 }

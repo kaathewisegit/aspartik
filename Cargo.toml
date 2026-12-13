@@ -33,15 +33,15 @@ computare-linalg = { git = "https://github.com/kaathewisegit/computare", version
 computare-special = { git = "https://github.com/kaathewisegit/computare", version = "0.1.0-alpha.0" }
 cudarc = { version = "0.19.10", default-features = false }
 fork_union = "2.3"
-hashbrown = { version = "0.17", default-features = false }
-logos = "0.16.1"
+hashbrown = { version = "0.17.2", default-features = false }
+logos = "0.16.2"
 parking_lot = "0.13.0"
 picoarrow = "0.3.5"
 pyo3 = "0.30.1"
-rand = { version = "0.10.4", default-features = false }
+rand = { version = "0.10.5", default-features = false }
 rand_pcg = "0.10.3"
 rustc-hash = "2.1"
-smallvec = "2.0.0-rc.1"
+smallvec = "2.0.0-rc.2"
 
 b3 = { version = "0.1.0-alpha.24", path = "crates/b3" }
 bitmap = { version = "0.1.0-alpha.24", path = "crates/bitmap" }

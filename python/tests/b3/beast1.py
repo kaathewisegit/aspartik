@@ -135,7 +135,11 @@ def test_gtr_small(rng):
     )
 
 
-@pytest.mark.skip()
+# Originally this test got skipped because computare Gamma's `inverse_cdf`
+# wasn't precise enough.  Well, I fixed that, and now the test has to be
+# disabled because BEAST X uses chi squared approximation with 0.5e-6 absolute
+# deviation stopping criterion, so it's the one less precise.
+@pytest.mark.skip("Computare's inverse_cdf is more precise")
 def test_gamma_low(rng):
     alpha = Real(0.5)
     clock_rate = Real(1.0)
