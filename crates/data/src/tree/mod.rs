@@ -106,13 +106,17 @@ pub trait RootedTree {
 
 	fn num_leaves(&self) -> u32;
 
-	fn is_leaf(&self, node: Node) -> bool {
-		node.0 < self.num_leaves()
+	fn num_internals(&self) -> u32 {
+		self.num_nodes() - self.num_leaves()
 	}
 
-	fn is_internal(&self, node: Node) -> bool {
-		!self.is_leaf(node)
+	fn num_edges(&self) -> u32 {
+		self.num_nodes() - 1
 	}
+
+	fn is_leaf(&self, node: Node) -> bool;
+
+	fn is_internal(&self, node: Node) -> bool;
 
 	fn as_leaf(&self, node: Node) -> Option<Leaf> {
 		self.is_leaf(node).then_some(Leaf(node.0))

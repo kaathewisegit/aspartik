@@ -293,6 +293,10 @@ impl RootedTree for TreeBuilder {
 		self.is_leaf(node)
 	}
 
+	fn is_internal(&self, node: Node) -> bool {
+		!self.is_leaf(node)
+	}
+
 	fn parent_of(&self, node: Node) -> Option<Internal> {
 		self.parent_of(node).map(|parent| Internal(parent.0))
 	}

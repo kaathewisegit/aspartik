@@ -4,6 +4,7 @@ use pyo3::prelude::*;
 
 use super::coalescent::Intervals;
 use crate::parameters::{Parameter, PyDatedTree, PyIntVector, PyRealVector};
+use data::tree::RootedTree;
 
 #[derive(Debug)]
 #[pyclass(module = "aspartik.b3.priors", frozen)]

@@ -711,22 +711,6 @@ impl DatedTree {
 		Ok(())
 	}
 
-	pub fn num_internals(&self) -> u32 {
-		self.num_internals
-	}
-
-	pub fn num_edges(&self) -> u32 {
-		self.num_internals() * 2
-	}
-
-	pub fn is_internal(&self, node: Node) -> bool {
-		node.0 >= self.num_leaves()
-	}
-
-	pub fn is_leaf(&self, node: Node) -> bool {
-		node.0 < self.num_leaves()
-	}
-
 	pub fn height_of(&self, node: Node) -> f64 {
 		self.heights[node.usize()]
 	}
@@ -957,6 +941,22 @@ impl RootedTree for DatedTree {
 
 	fn num_leaves(&self) -> u32 {
 		self.num_leaves
+	}
+
+	fn num_internals(&self) -> u32 {
+		self.num_internals
+	}
+
+	fn num_edges(&self) -> u32 {
+		self.num_nodes - 1
+	}
+
+	fn is_leaf(&self, node: Node) -> bool {
+		node.0 < self.num_leaves()
+	}
+
+	fn is_internal(&self, node: Node) -> bool {
+		node.0 >= self.num_leaves()
 	}
 
 	fn parent_of(&self, node: Node) -> Option<Internal> {

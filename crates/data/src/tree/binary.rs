@@ -236,14 +236,6 @@ impl BinaryTree {
 		self.num_leaves * 2 - 1
 	}
 
-	pub fn num_internals(&self) -> u32 {
-		self.num_leaves - 1
-	}
-
-	pub fn num_edges(&self) -> u32 {
-		self.num_nodes() - 1
-	}
-
 	pub fn root(&self) -> Internal {
 		Internal(self.root)
 	}
@@ -265,14 +257,6 @@ impl BinaryTree {
 	pub fn edges(&self) -> impl DoubleEndedIterator<Item = Node> + use<> {
 		let root = self.root;
 		(0..root).chain(root + 1..self.num_nodes()).map(Node)
-	}
-
-	pub fn is_leaf(&self, node: Node) -> bool {
-		node.0 < self.num_leaves()
-	}
-
-	pub fn is_internal(&self, node: Node) -> bool {
-		(self.num_leaves()..self.num_nodes()).contains(&node.0)
 	}
 
 	pub fn parent_of(&self, node: Node) -> Option<Internal> {
@@ -399,6 +383,14 @@ impl RootedTree for BinaryTree {
 
 	fn num_leaves(&self) -> u32 {
 		self.num_leaves
+	}
+
+	fn is_leaf(&self, node: Node) -> bool {
+		node.0 < self.num_leaves()
+	}
+
+	fn is_internal(&self, node: Node) -> bool {
+		(self.num_leaves()..self.num_nodes()).contains(&node.0)
 	}
 
 	fn root(&self) -> Internal {
