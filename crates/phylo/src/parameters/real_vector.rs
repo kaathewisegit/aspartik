@@ -82,7 +82,7 @@ impl Parameter for RealVector {
 	}
 }
 
-#[pyclass(name = "RealVector", module = "aspartik.b3.parameters", frozen)]
+#[pyclass(name = "RealVector", module = "aspartik.phylo.parameters", frozen)]
 pub struct PyRealVector {
 	inner: Mutex<RealVector>,
 }

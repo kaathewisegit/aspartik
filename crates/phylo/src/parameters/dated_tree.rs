@@ -1033,7 +1033,7 @@ impl Parameter for DatedTree {
 
 macro_rules! make_iterator {
 	($name: ident, $t: tt) => {
-		#[pyclass(frozen, module = "aspartik.b3.tree")]
+		#[pyclass(frozen, module = "aspartik.phylo.tree")]
 		struct $name {
 			current: MonotonicU32,
 			end: u32,
@@ -1069,7 +1069,7 @@ macro_rules! make_iterator {
 make_iterator!(InternalsIter, Internal);
 make_iterator!(LeavesIter, Leaf);
 
-#[pyclass(frozen, module = "aspartik.b3.tree")]
+#[pyclass(frozen, module = "aspartik.phylo.tree")]
 struct NodesIter {
 	current: MonotonicU32,
 	end: u32,
@@ -1099,7 +1099,7 @@ impl NodesIter {
 }
 
 #[derive(Debug)]
-#[pyclass(name = "DatedTree", module = "aspartik.b3", frozen)]
+#[pyclass(name = "DatedTree", module = "aspartik.phylo", frozen)]
 /// A bifuracting dated phylogenetic tree which supports epoch-versioning
 ///
 /// - "Dated" means that in this tree each node has a certain height and edge

@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
 from math import log
 
+from aspartik.phylo.parameters import DatedTree, Parameter, Real
+
 from ...distributions import Sample
 from ...rng import RNG
 from .. import Operator, Proposal, TunableOperator
-from ..parameters import DatedTree, Parameter, Real
 from ._util import sample_range
 
 

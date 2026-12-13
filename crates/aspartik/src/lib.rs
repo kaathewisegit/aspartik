@@ -5,6 +5,7 @@ pub mod pymodule {
 	#[pymodule_export]
 	use {
 		b3::pymodule as b3, data::pymodule as data,
-		distributions::pymodule as distributions, rng::pymodule as rng,
+		distributions::pymodule as distributions,
+		phylo::pymodule as phylo, rng::pymodule as rng,
 	};
 }

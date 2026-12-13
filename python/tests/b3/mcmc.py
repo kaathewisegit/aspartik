@@ -1,14 +1,15 @@
 import pytest
 
-from aspartik.b3 import MCMC, STATE_PROTOCOL_VERSION, Calculator, Clock
+from aspartik.b3 import MCMC, STATE_PROTOCOL_VERSION
 from aspartik.b3.config import MCMCConfig
-from aspartik.b3.likelihoods import DNALikelihood
 from aspartik.b3.operators import ScaleReal, TreeScale
-from aspartik.b3.parameters import DatedTree, Real
 from aspartik.b3.priors import Bound
-from aspartik.b3.substitutions import K80
 from aspartik.data.msa import MSA
 from aspartik.distributions import Uniform
+from aspartik.phylo import Calculator, Clock
+from aspartik.phylo.likelihoods import DNALikelihood
+from aspartik.phylo.parameters import DatedTree, Real
+from aspartik.phylo.substitutions import K80
 from aspartik.rng import RNG
 
 

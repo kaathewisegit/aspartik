@@ -1,5 +1,5 @@
-from aspartik.b3.parameters import Real
 from aspartik.distributions import Normal
+from aspartik.phylo.parameters import Real
 
 
 def test_new():

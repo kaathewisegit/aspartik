@@ -92,7 +92,7 @@ enum CalculatorKind {
 }
 
 #[derive(Debug, Clone, Copy)]
-#[pyclass(name = "Calculator", module = "aspartik.b3", from_py_object)]
+#[pyclass(name = "Calculator", module = "aspartik.phylo", from_py_object)]
 pub struct CalculatorConfig {
 	kind: CalculatorKind,
 	scale_ln: u32,

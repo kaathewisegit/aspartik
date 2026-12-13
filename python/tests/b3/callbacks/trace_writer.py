@@ -3,19 +3,20 @@ import pytest
 
 from math import exp, log
 
-from aspartik.b3 import MCMC, Calculator, Clock
+from aspartik.b3 import MCMC
 from aspartik.b3.callbacks import TraceWriter
-from aspartik.b3.likelihoods import (
+from aspartik.b3.operators import NarrowExchange, TreeScale
+from aspartik.data import DNANucleotide, TaxonSet
+from aspartik.data.msa import MSA
+from aspartik.distributions import Uniform
+from aspartik.phylo import Calculator, Clock
+from aspartik.phylo.likelihoods import (
     CompoundLikelihood,
     HeteroLikelihood,
     StateLikelihood,
 )
-from aspartik.b3.operators import NarrowExchange, TreeScale
-from aspartik.b3.parameters import DatedTree, Real
-from aspartik.b3.substitutions import JC
-from aspartik.data import DNANucleotide, TaxonSet
-from aspartik.data.msa import MSA
-from aspartik.distributions import Uniform
+from aspartik.phylo.parameters import DatedTree, Real
+from aspartik.phylo.substitutions import JC
 from aspartik.rng import RNG
 
 NUM_SITES = 3

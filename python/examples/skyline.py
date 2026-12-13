@@ -4,9 +4,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import polars as pl
 
-from aspartik.b3 import MCMC, Calculator, Clock
+from aspartik.b3 import MCMC
 from aspartik.b3.callbacks import PrintLogger, StateCheckpoint, TraceWriter
-from aspartik.b3.likelihoods import DNALikelihood
 from aspartik.b3.operators import (
     DeltaExchange,
     DeltaExchangeInt,
@@ -15,7 +14,6 @@ from aspartik.b3.operators import (
     ScaleRealVector,
     SubtreeLeap,
 )
-from aspartik.b3.parameters import DatedTree, IntVector, Real, RealVector
 from aspartik.b3.priors import (
     BayesianSkyline,
     Bound,
@@ -23,11 +21,14 @@ from aspartik.b3.priors import (
     MarkovChainDistribution,
     SymmetricDirichlet,
 )
-from aspartik.b3.substitutions import GTR
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.b3.utils.skyline import plot_skyline_coalescent
 from aspartik.data.msa import MSA
 from aspartik.distributions import Normal, Uniform
+from aspartik.phylo import Calculator, Clock
+from aspartik.phylo.likelihoods import DNALikelihood
+from aspartik.phylo.parameters import DatedTree, IntVector, Real, RealVector
+from aspartik.phylo.substitutions import GTR
 from aspartik.rng import RNG
 
 msa = MSA.from_fasta_file("data/alignments/hcv.fasta")

@@ -9,9 +9,10 @@ except ModuleNotFoundError as e:
 from pathlib import Path
 from typing import TextIO
 
+from aspartik.phylo.parameters import DatedTree
+
 from ...data import TaxonSet
 from ...rng import RNG
-from ..parameters import DatedTree
 
 
 def trees_to_newick(

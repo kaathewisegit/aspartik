@@ -4,6 +4,7 @@
 - `data`: biological data classes, currently only include DNA.
 - `distributions`: reactive probability distributions.
 - `io`: bioinformatics file formats parsers.
+- `phylo`: phylogenetic utilities for use by `b3` and `ml`.
 - `rng`: random number generator used by `b3` and `distributions`.
 """
 

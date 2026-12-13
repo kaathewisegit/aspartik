@@ -1,6 +1,5 @@
-from aspartik.b3 import MCMC, Calculator, Clock
+from aspartik.b3 import MCMC
 from aspartik.b3.callbacks import PrintLogger, TraceWriter
-from aspartik.b3.likelihoods import DNALikelihood
 from aspartik.b3.operators import (
     ClassvecFlip,
     DeltaExchange,
@@ -10,12 +9,14 @@ from aspartik.b3.operators import (
     SubtreeLeap,
 )
 from aspartik.b3.optimizers import LinearOptimizer
-from aspartik.b3.parameters import ClassVector, DatedTree, Real, RealVector, Root
 from aspartik.b3.priors import Bound, Distribution, Monophyly, SymmetricDirichlet
-from aspartik.b3.substitutions import GTR
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
 from aspartik.distributions import Exponential, LogNormal, Normal, Uniform
+from aspartik.phylo import Calculator, Clock
+from aspartik.phylo.likelihoods import DNALikelihood
+from aspartik.phylo.parameters import ClassVector, DatedTree, Real, RealVector, Root
+from aspartik.phylo.substitutions import GTR
 from aspartik.rng import RNG
 
 msa = MSA.from_fasta_file("data/alignments/electricFish.fasta")

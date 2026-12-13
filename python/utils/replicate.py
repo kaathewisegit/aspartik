@@ -1,9 +1,9 @@
 import polars as pl
 
 from aspartik.b3 import Prior
-from aspartik.b3.likelihoods import Likelihood
-from aspartik.b3.parameters import DatedTree, IntVector, Parameter, Real, RealVector
 from aspartik.data.tree import TreeBuilder as NewickTree
+from aspartik.phylo.likelihoods import Likelihood
+from aspartik.phylo.parameters import DatedTree, IntVector, Parameter, Real, RealVector
 
 
 def replicate_b3(

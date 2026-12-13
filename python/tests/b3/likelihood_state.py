@@ -3,19 +3,20 @@ import pytest
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from aspartik.b3 import MCMC, Calculator, Callback, Clock
-from aspartik.b3.likelihoods import (
+from aspartik.b3 import MCMC, Callback
+from aspartik.b3.operators import NarrowExchange, SubtreeLeap, TreeScale
+from aspartik.data import DNANucleotide, TaxonSet
+from aspartik.data.msa import MSA
+from aspartik.distributions import Uniform
+from aspartik.phylo import Calculator, Clock
+from aspartik.phylo.likelihoods import (
     CompoundLikelihood,
     DNALikelihood,
     Likelihood,
     StateLikelihood,
 )
-from aspartik.b3.operators import NarrowExchange, SubtreeLeap, TreeScale
-from aspartik.b3.parameters import DatedTree, Real, RealVector
-from aspartik.b3.substitutions import GTR, GenericSubstitution
-from aspartik.data import DNANucleotide, TaxonSet
-from aspartik.data.msa import MSA
-from aspartik.distributions import Uniform
+from aspartik.phylo.parameters import DatedTree, Real, RealVector
+from aspartik.phylo.substitutions import GTR, GenericSubstitution
 from aspartik.rng import RNG
 
 NUM_SITES = 4

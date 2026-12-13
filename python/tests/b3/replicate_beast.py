@@ -3,17 +3,17 @@
 import pytest
 from utils.replicate import replicate_beast1, replicate_beast2
 
-from aspartik.b3 import Calculator, Clock
-from aspartik.b3.likelihoods import DNALikelihood, GammaLikelihood
-from aspartik.b3.parameters import DatedTree, IntVector, Real, RealVector
 from aspartik.b3.priors import (
     BayesianSkyline,
     BirthDeathSkyline,
     ConstantPopulation,
     ExponentialGrowth,
 )
-from aspartik.b3.substitutions import GTR, HKY, JC
 from aspartik.data.msa import MSA
+from aspartik.phylo import Calculator, Clock
+from aspartik.phylo.likelihoods import DNALikelihood, GammaLikelihood
+from aspartik.phylo.parameters import DatedTree, IntVector, Real, RealVector
+from aspartik.phylo.substitutions import GTR, HKY, JC
 from aspartik.rng import RNG
 
 

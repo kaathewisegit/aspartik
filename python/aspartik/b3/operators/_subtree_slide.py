@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
 from math import log
 
+from aspartik.phylo.parameters import DatedTree, Internal, Node, Parameter
+
 from ...distributions import Sample
 from ...rng import RNG
 from .. import Operator, Proposal
-from ..parameters import DatedTree, Internal, Node, Parameter
 from ._util import assert_two_internals, family
 
 

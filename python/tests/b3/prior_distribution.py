@@ -1,8 +1,8 @@
 import pytest
 
-from aspartik.b3.parameters import Real
 from aspartik.b3.priors import Distribution
 from aspartik.distributions import Exponential, Uniform
+from aspartik.phylo.parameters import Real
 
 
 def test_distribution_probability():

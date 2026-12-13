@@ -1,13 +1,12 @@
 from typing import Protocol, runtime_checkable
 
+from aspartik.phylo.parameters import Parameter
+
 from .._aspartik_rust_impl._b3_rust_impl import (
     MCMC as MCMC,
     STATE_PROTOCOL_VERSION as STATE_PROTOCOL_VERSION,
-    Calculator as Calculator,
-    Clock as Clock,
     Proposal as Proposal,
 )
-from .parameters import Parameter
 
 
 @runtime_checkable

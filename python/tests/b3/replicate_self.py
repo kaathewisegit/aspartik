@@ -1,10 +1,10 @@
 from utils.replicate import replicate_b3
 
-from aspartik.b3 import Calculator, Clock
-from aspartik.b3.likelihoods import DNALikelihood, Likelihood
-from aspartik.b3.parameters import DatedTree, Real, RealVector
-from aspartik.b3.substitutions import GTR
 from aspartik.data.msa import MSA
+from aspartik.phylo import Calculator, Clock
+from aspartik.phylo.likelihoods import DNALikelihood, Likelihood
+from aspartik.phylo.parameters import DatedTree, Real, RealVector
+from aspartik.phylo.substitutions import GTR
 from aspartik.rng import RNG
 
 SCALES = [3, 30, 300]

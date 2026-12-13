@@ -168,7 +168,7 @@ impl Clock {
 	}
 }
 
-#[pyclass(name = "Clock", module = "aspartik.b3", frozen)]
+#[pyclass(name = "Clock", module = "aspartik.phylo", frozen)]
 pub struct PyClock {
 	inner: Mutex<Clock>,
 }

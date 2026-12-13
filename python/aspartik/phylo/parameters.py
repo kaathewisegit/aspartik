@@ -1,13 +1,12 @@
 from typing import Protocol, runtime_checkable
 
-from .._aspartik_rust_impl._b3_rust_impl import (
+from .._aspartik_rust_impl._phylo_rust_impl import (
     MRCA as MRCA,
     ClassVector as ClassVector,
     DatedTree as DatedTree,
     Internal as Internal,
     IntVector as IntVector,
     Leaf as Leaf,
-    Proposal as Proposal,
     Real as Real,
     RealVector as RealVector,
     Root as Root,

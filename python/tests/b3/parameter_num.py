@@ -2,7 +2,7 @@ import pytest
 
 from math import inf
 
-from aspartik.b3.parameters import ClassVector, IntVector, Real, RealVector
+from aspartik.phylo.parameters import ClassVector, IntVector, Real, RealVector
 
 
 def test_real_comparisons():

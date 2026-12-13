@@ -5,7 +5,7 @@ use pyo3::prelude::*;
 
 use super::Likelihood;
 
-#[pyclass(module = "aspartik.b3.likelihoods", frozen)]
+#[pyclass(module = "aspartik.phylo.likelihoods", frozen)]
 pub struct CompoundLikelihood {
 	likelihoods: Box<[Likelihood]>,
 	pool: Mutex<ThreadPool>,

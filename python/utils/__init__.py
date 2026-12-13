@@ -1,9 +1,9 @@
 from collections.abc import Callable, Sequence
 
 from aspartik.b3 import Operator, Proposal
-from aspartik.b3.parameters import DatedTree
 from aspartik.data import TaxonSet
 from aspartik.data.msa import MSA
+from aspartik.phylo.parameters import DatedTree
 from aspartik.rng import RNG
 
 

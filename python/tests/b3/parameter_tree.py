@@ -4,10 +4,10 @@ from utils import random_msas, random_trees
 import itertools
 
 from aspartik.b3.config import MCMCConfig
-from aspartik.b3.parameters import DatedTree
 from aspartik.data import TaxonSet
 from aspartik.data.msa import MSA
 from aspartik.data.tree import TreeBuilder as NewickTree
+from aspartik.phylo.parameters import DatedTree
 from aspartik.rng import RNG
 
 

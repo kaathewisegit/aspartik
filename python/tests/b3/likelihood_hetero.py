@@ -1,11 +1,11 @@
 import pytest
 
-from aspartik.b3 import Calculator, Clock
-from aspartik.b3.likelihoods import HeteroLikelihood
-from aspartik.b3.parameters import DatedTree, Real
-from aspartik.b3.substitutions import JC
 from aspartik.data import TaxonSet
 from aspartik.data.msa import MSA
+from aspartik.phylo import Calculator, Clock
+from aspartik.phylo.likelihoods import HeteroLikelihood
+from aspartik.phylo.parameters import DatedTree, Real
+from aspartik.phylo.substitutions import JC
 from aspartik.rng import RNG
 
 NUM_SITES = 4

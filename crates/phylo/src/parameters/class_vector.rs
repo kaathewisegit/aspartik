@@ -95,7 +95,7 @@ impl Index<usize> for ClassVector {
 	}
 }
 
-#[pyclass(name = "ClassVector", module = "aspartik.b3.parameters", frozen)]
+#[pyclass(name = "ClassVector", module = "aspartik.phylo.parameters", frozen)]
 pub struct PyClassVector {
 	inner: Mutex<ClassVector>,
 }

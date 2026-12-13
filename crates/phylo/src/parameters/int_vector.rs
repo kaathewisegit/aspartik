@@ -82,7 +82,7 @@ impl Parameter for IntVector {
 	}
 }
 
-#[pyclass(name = "IntVector", module = "aspartik.b3.parameters", frozen)]
+#[pyclass(name = "IntVector", module = "aspartik.phylo.parameters", frozen)]
 pub struct PyIntVector {
 	inner: Mutex<IntVector>,
 }

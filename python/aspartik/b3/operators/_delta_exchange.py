@@ -1,8 +1,9 @@
 from dataclasses import dataclass, field
 
+from aspartik.phylo.parameters import IntVector, Parameter, RealVector
+
 from ...rng import RNG
 from .. import Operator, Proposal, TunableOperator
-from ..parameters import IntVector, Parameter, RealVector
 
 
 @dataclass(slots=True)

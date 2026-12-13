@@ -13,7 +13,11 @@ use crate::{
 use data::PyMsa;
 use util::atomic::{MonotonicBool, MonotonicF64};
 
-#[pyclass(name = "DNALikelihood", module = "aspartik.b3.likelihoods", frozen)]
+#[pyclass(
+	name = "DNALikelihood",
+	module = "aspartik.phylo.likelihoods",
+	frozen
+)]
 pub struct DnaLikelihood {
 	calculator: Mutex<Box<dyn Calculator<f64> + Send>>,
 	weights: Vec<u32>,

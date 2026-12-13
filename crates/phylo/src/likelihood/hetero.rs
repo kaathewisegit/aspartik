@@ -16,7 +16,7 @@ use picoarrow::array::{ArrayF64, ArrayFixedSizeList, NonNullable};
 use sk::SkSliceBuf;
 use util::atomic::{MonotonicBool, MonotonicF64};
 
-#[pyclass(module = "aspartik.b3.likelihoods", frozen)]
+#[pyclass(module = "aspartik.phylo.likelihoods", frozen)]
 pub struct HeteroLikelihood {
 	calculators: Mutex<Vec<Box<dyn Calculator<f64> + Send + Sync>>>,
 

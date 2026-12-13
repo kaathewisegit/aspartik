@@ -74,7 +74,7 @@ impl PartialOrd for Real {
 	}
 }
 
-#[pyclass(name = "Real", module = "aspartik.b3.parameters", frozen)]
+#[pyclass(name = "Real", module = "aspartik.phylo.parameters", frozen)]
 pub struct PyReal {
 	inner: Mutex<Real>,
 }

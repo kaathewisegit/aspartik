@@ -10,7 +10,7 @@ try:
 except ModuleNotFoundError as e:
     raise_import(e)
 
-from aspartik.b3.parameters import DatedTree
+from aspartik.phylo.parameters import DatedTree
 from aspartik.rng import RNG
 
 Mode = Literal["traces", "hpd"]

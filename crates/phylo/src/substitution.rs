@@ -91,7 +91,7 @@ fn diagonal4(values: [f64; 4]) -> M4 {
 /// Jukes and Cantor 1969, Evolution of Protein Molecules,
 /// <https://doi.org/10.1016/b978-1-4832-3211-9.50009-7>.
 #[derive(Debug, Clone, Copy)]
-#[pyclass(module = "aspartik.b3.substitutions", frozen, from_py_object)]
+#[pyclass(module = "aspartik.phylo.substitutions", frozen, from_py_object)]
 pub struct JC;
 
 #[pymethods]
@@ -149,7 +149,7 @@ impl SubstitutionModel for JC {
 /// substitutions through comparative studies of nucleotide sequences,
 /// <https://doi.org/10.1007/BF01731581>.
 #[derive(Debug)]
-#[pyclass(module = "aspartik.b3.substitutions", frozen)]
+#[pyclass(module = "aspartik.phylo.substitutions", frozen)]
 pub struct K80 {
 	/// A transition is taken to be kappa times more likely than a
 	/// transversion.
@@ -260,7 +260,7 @@ fn transition_q(q: &M4, distance: f64, dst: &mut MatrixRef<f64>) {
 /// Hasegawa et al. 1985, Dating of the human-ape splitting by a molecular clock
 /// of mitochondrial DNA, <https://doi.org/10.1007/BF02101694>.
 #[derive(Debug)]
-#[pyclass(module = "aspartik.b3.substitutions", frozen)]
+#[pyclass(module = "aspartik.phylo.substitutions", frozen)]
 pub struct HKY {
 	/// Transition/transversion ratio
 	kappa: Py<PyReal>,
@@ -420,7 +420,7 @@ impl SubstitutionModel for HKY {
 }
 
 #[derive(Debug)]
-#[pyclass(module = "aspartik.b3.substitutions", frozen)]
+#[pyclass(module = "aspartik.phylo.substitutions", frozen)]
 pub struct GTR {
 	/// DNA nucleotide frequencies
 	frequencies: Py<PyRealVector>,
@@ -600,7 +600,7 @@ impl SubstitutionModel for GTR {
 }
 
 #[derive(Debug)]
-#[pyclass(module = "aspartik.b3.substitutions", frozen)]
+#[pyclass(module = "aspartik.phylo.substitutions", frozen)]
 pub struct GenericSubstitution {
 	frequencies: Py<PyRealVector>,
 	rates: Py<PyRealVector>,

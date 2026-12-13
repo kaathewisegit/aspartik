@@ -2,10 +2,11 @@ import math
 from dataclasses import dataclass, field
 from typing import Literal
 
+from aspartik.phylo.parameters import Parameter, Real
+
 from ...distributions import Uniform
 from ...rng import RNG
 from .. import Operator, Proposal, TunableOperator
-from ..parameters import Parameter, Real
 
 UNIFORM01 = Uniform(0, 1)
 

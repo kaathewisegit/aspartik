@@ -1,5 +1,5 @@
-from aspartik.b3.parameters import Real
 from aspartik.b3.priors import Bound
+from aspartik.phylo.parameters import Real
 
 
 def test_bound_real():

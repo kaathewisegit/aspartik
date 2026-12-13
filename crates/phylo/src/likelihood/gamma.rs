@@ -16,7 +16,7 @@ use data::PyMsa;
 use sk::EpochBuf;
 use util::atomic::{MonotonicBool, MonotonicF64};
 
-#[pyclass(module = "aspartik.b3.likelihoods", frozen)]
+#[pyclass(module = "aspartik.phylo.likelihoods", frozen)]
 pub struct GammaLikelihood {
 	calculators: Mutex<Vec<Box<dyn Calculator<f64> + Send + Sync>>>,
 	weights: Vec<u32>,

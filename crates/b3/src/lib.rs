@@ -6,10 +6,7 @@ pub mod operators;
 pub mod priors;
 
 pub use callback::PyCallback;
-pub use phylo::Transitions;
-pub use phylo::{
-	beast_eigen, calculator, clock, likelihood, parameters, substitution,
-};
+use phylo::{calculator, clock, likelihood, parameters, substitution};
 
 use pyo3::prelude::*;
 
