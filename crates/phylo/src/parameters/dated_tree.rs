@@ -57,25 +57,7 @@ pub struct DatedTree {
 	/// A bitmap of internal nodes whose child edges got updated
 	updated_partials: Bitmap,
 	/// A bitmap of nodes whose parents were updated
-	updated_propagatons: Bitmap,
-}
-
-impl ReactiveTree for DatedTree {
-	fn partials_lists(
-		&self,
-		internals: &mut Vec<u32>,
-		children: &mut Vec<[u32; 2]>,
-	) {
-		DatedTree::partials_lists(self, internals, children);
-	}
-
-	fn propagation_lists(
-		&self,
-		nodes: &mut Vec<u32>,
-		children: &mut Vec<[u32; 2]>,
-	) -> usize {
-		DatedTree::propagation_lists(self, nodes, children)
-	}
+	updated_propagations: Bitmap,
 }
 
 impl DatedTree {
@@ -108,7 +90,7 @@ impl DatedTree {
 
 			updated_edges: Bitmap::new(num_nodes),
 			updated_partials: Bitmap::new(num_nodes),
-			updated_propagatons: Bitmap::new(num_nodes),
+			updated_propagations: Bitmap::new(num_nodes),
 		};
 
 		out.set_random_edges(rng);
@@ -378,7 +360,7 @@ impl DatedTree {
 	fn clear_updated(&mut self) {
 		self.updated_edges.set_all_off();
 		self.updated_partials.set_all_off();
-		self.updated_propagatons.set_all_off();
+		self.updated_propagations.set_all_off();
 	}
 
 	/// Update internal edge and node bookkeeping
@@ -386,7 +368,7 @@ impl DatedTree {
 		self.updated_edges.set_on(edge as usize);
 		let (child, _) = self.edge_nodes(edge);
 
-		self.updated_propagatons.set_on(child.usize());
+		self.updated_propagations.set_on(child.usize());
 
 		let mut curr = child;
 		while let Some(next) = self.parent_of(curr) {
@@ -396,7 +378,7 @@ impl DatedTree {
 				break;
 			}
 
-			self.updated_propagatons.set_on(curr.usize());
+			self.updated_propagations.set_on(curr.usize());
 			self.updated_partials.set_on(curr.usize());
 		}
 	}
@@ -410,7 +392,7 @@ impl DatedTree {
 	pub fn mark_all_edges_updated(&mut self) {
 		self.updated_edges.set_all_on();
 		self.updated_partials.set_all_on();
-		self.updated_propagatons.set_all_on();
+		self.updated_propagations.set_all_on();
 	}
 
 	pub fn edges_to_update(&self) -> impl Iterator<Item = u32> + use<'_> {
@@ -464,61 +446,6 @@ impl DatedTree {
 				children.push([right.u32(), left.u32()]);
 			}
 		}
-	}
-
-	/// Updated nodes whose parent edge has changed, returns the number of
-	/// updated leaves
-	pub fn propagation_lists(
-		&self,
-		nodes: &mut Vec<u32>,
-		children: &mut Vec<[u32; 2]>,
-	) -> usize {
-		nodes.clear();
-		children.clear();
-
-		// Updated leaves, in order
-		for leaf in self.leaves() {
-			if self.updated_propagatons.at(leaf.usize()) {
-				nodes.push(leaf.u32());
-			}
-		}
-		let num_updated_leaves = nodes.len();
-
-		INTERNALS.with_borrow_mut(|internals| {
-			QUEUE.with_borrow_mut(|queue| {
-				let updated = self.updated_internals(
-					&self.updated_propagatons,
-					internals,
-					queue,
-				);
-				self.children_list(updated, children);
-				nodes.extend(cast_slice::<_, u32>(updated));
-			})
-		});
-
-		num_updated_leaves
-	}
-
-	/// Nodes whose children or child edges have changed
-	pub fn partials_lists(
-		&self,
-		internals: &mut Vec<u32>,
-		children: &mut Vec<[u32; 2]>,
-	) {
-		internals.clear();
-		children.clear();
-
-		INTERNALS.with_borrow_mut(|scratch_internals| {
-			QUEUE.with_borrow_mut(|queue| {
-				let updated = self.updated_internals(
-					&self.updated_partials,
-					scratch_internals,
-					queue,
-				);
-				self.children_list(updated, children);
-				internals.extend(cast_slice::<_, u32>(updated));
-			})
-		});
 	}
 
 	fn is_edge_updated(&self, edge: u32) -> bool {
@@ -980,6 +907,60 @@ impl RootedTree for DatedTree {
 
 	fn edge_length(&self, node: Node) -> Option<f64> {
 		Some(self.edge_length(node.0))
+	}
+}
+
+impl ReactiveTree for DatedTree {
+	fn partials_lists(
+		&self,
+		internals: &mut Vec<u32>,
+		children: &mut Vec<[u32; 2]>,
+	) {
+		internals.clear();
+		children.clear();
+
+		INTERNALS.with_borrow_mut(|scratch_internals| {
+			QUEUE.with_borrow_mut(|queue| {
+				let updated = self.updated_internals(
+					&self.updated_partials,
+					scratch_internals,
+					queue,
+				);
+				self.children_list(updated, children);
+				internals.extend(cast_slice::<_, u32>(updated));
+			})
+		});
+	}
+
+	fn propagation_lists(
+		&self,
+		nodes: &mut Vec<u32>,
+		children: &mut Vec<[u32; 2]>,
+	) -> usize {
+		nodes.clear();
+		children.clear();
+
+		// Updated leaves, in order
+		for leaf in self.leaves() {
+			if self.updated_propagations.at(leaf.usize()) {
+				nodes.push(leaf.u32());
+			}
+		}
+		let num_updated_leaves = nodes.len();
+
+		INTERNALS.with_borrow_mut(|internals| {
+			QUEUE.with_borrow_mut(|queue| {
+				let updated = self.updated_internals(
+					&self.updated_propagations,
+					internals,
+					queue,
+				);
+				self.children_list(updated, children);
+				nodes.extend(cast_slice::<_, u32>(updated));
+			})
+		});
+
+		num_updated_leaves
 	}
 }
 

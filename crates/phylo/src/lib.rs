@@ -25,8 +25,8 @@ pub mod pymodule {
 			HeteroLikelihood, StateLikelihood,
 		},
 		parameters::{
-			Internal, Leaf, MRCA, PyClassVector, PyDatedTree,
-			PyIntVector, PyReal, PyRealVector, Root,
+			MRCA, PyClassVector, PyDatedTree, PyIntVector, PyReal,
+			PyRealVector, Root,
 		},
 		substitution::{GTR, GenericSubstitution, HKY, JC, K80},
 	};

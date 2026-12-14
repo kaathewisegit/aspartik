@@ -4,7 +4,8 @@ use data::tree::RootedTree;
 use parking_lot::Mutex;
 use pyo3::prelude::*;
 
-use crate::parameters::{DatedTree, Node, PyDatedTree, PyReal};
+use crate::parameters::{DatedTree, PyDatedTree, PyReal};
+use data::tree::Node;
 
 #[derive(Debug)]
 pub struct Intervals {

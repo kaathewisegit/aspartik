@@ -124,7 +124,8 @@ impl PyTreeBuilder {
 	}
 
 	fn add_dummy_node(&self) -> Node {
-		self.inner.lock().add_dummy_node()
+		let mut tree = self.inner.lock();
+		tree.add_dummy_node()
 	}
 
 	fn set_root(&self, node: Node) {

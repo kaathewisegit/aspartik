@@ -33,8 +33,8 @@ pub mod pymodule {
 			ClassvecFlip, FixedHeightSPR, Proposal, SubtreeLeap,
 		},
 		parameters::{
-			Internal, Leaf, MRCA, PyClassVector, PyDatedTree,
-			PyIntVector, PyReal, PyRealVector, Root,
+			MRCA, PyClassVector, PyDatedTree, PyIntVector, PyReal,
+			PyRealVector, Root,
 		},
 		priors::{
 			BayesianSkyline, BirthDeathSkyline, BoundInt,

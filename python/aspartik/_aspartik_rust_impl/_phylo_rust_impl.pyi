@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Buffer, Hashable, Iterator, Sequence
+from collections.abc import Buffer, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Optional, Sized, SupportsFloat
 
-from aspartik.phylo.parameters import Node, Scalable
+from aspartik.data.tree import Internal, Leaf, Node
+from aspartik.phylo.parameters import Scalable
 
 from ..data import TaxonSet
 from ..data.msa import MSA
@@ -78,9 +79,6 @@ class DatedTree(Scalable):
 
     # Scalable
     def scale(self, factor: float) -> int: ...
-
-class Leaf(Hashable): ...
-class Internal(Hashable): ...
 
 class Calculator:
     @classmethod

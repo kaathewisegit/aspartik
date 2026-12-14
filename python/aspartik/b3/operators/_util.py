@@ -1,6 +1,7 @@
 from math import exp, inf, isfinite
 
-from aspartik.phylo.parameters import DatedTree, Internal, Node
+from aspartik.data.tree import Internal, Node
+from aspartik.phylo.parameters import DatedTree
 
 from ...rng import RNG
 

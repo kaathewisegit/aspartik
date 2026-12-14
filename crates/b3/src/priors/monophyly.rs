@@ -3,7 +3,8 @@ use std::collections::VecDeque;
 use anyhow::Result;
 use pyo3::prelude::*;
 
-use crate::parameters::{Leaf, PyDatedTree};
+use crate::parameters::PyDatedTree;
+use data::tree::Leaf;
 use data::tree::RootedTree;
 
 #[derive(Debug)]

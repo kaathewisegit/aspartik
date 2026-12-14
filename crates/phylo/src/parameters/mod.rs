@@ -1,4 +1,5 @@
 use anyhow::Result;
+use data::tree::Node;
 use parking_lot::{MappedMutexGuard, MutexGuard};
 use pyo3::{ffi::PyObject, prelude::*};
 use verbatim::{DynVerbatimWriter, VerbatimReader};
@@ -11,7 +12,6 @@ mod real_vector;
 mod referents;
 
 pub use class_vector::{ClassVector, PyClassVector};
-pub use data::tree::{Internal, Leaf, Node};
 pub use dated_tree::{DatedTree, PyDatedTree};
 pub use int_vector::{IntVector, PyIntVector};
 pub use real::{PyReal, Real};

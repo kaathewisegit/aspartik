@@ -4,20 +4,12 @@ from .._aspartik_rust_impl._phylo_rust_impl import (
     MRCA as MRCA,
     ClassVector as ClassVector,
     DatedTree as DatedTree,
-    Internal as Internal,
     IntVector as IntVector,
-    Leaf as Leaf,
     Real as Real,
     RealVector as RealVector,
     Root as Root,
 )
-
-type Node = Leaf | Internal
-"""Any node of the phylogenetic tree
-
-Used for type hints in places where there isn't a need to distinguish between
-internal and leaf nodes.
-"""
+from ..data.tree import Internal as Internal, Leaf as Leaf
 
 type Parameter = ClassVector | Real | RealVector | IntVector | DatedTree
 
