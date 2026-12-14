@@ -18,13 +18,12 @@ use std::{
 	path::PathBuf,
 };
 
-use crate::{
+use crate::{mcmc::Mcmc, priors::PyPrior};
+use phylo::{
 	likelihood::{HeteroLikelihood, StateLikelihood},
-	mcmc::Mcmc,
 	parameters::{
 		PyClassVector, PyDatedTree, PyIntVector, PyReal, PyRealVector,
 	},
-	priors::PyPrior,
 };
 use util::seconds_since_unix;
 

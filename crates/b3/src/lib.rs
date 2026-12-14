@@ -6,7 +6,6 @@ pub mod operators;
 pub mod priors;
 
 pub use callback::PyCallback;
-use phylo::{calculator, clock, likelihood, parameters, substitution};
 
 use pyo3::prelude::*;
 
@@ -15,26 +14,30 @@ pub use pymodule::STATE_PROTOCOL_VERSION;
 #[pymodule(name = "_b3_rust_impl")]
 pub mod pymodule {
 	use super::*;
+	#[allow(unused_imports)]
+	use phylo::{
+		calculator::CalculatorConfig,
+		clock::PyClock,
+		likelihood::{
+			CompoundLikelihood, DnaLikelihood, GammaLikelihood,
+			HeteroLikelihood, StateLikelihood,
+		},
+		parameters::{
+			MRCA, PyClassVector, PyDatedTree, PyIntVector, PyReal,
+			PyRealVector, Root,
+		},
+		substitution::{GTR, GenericSubstitution, HKY, JC, K80},
+	};
 
 	#[pymodule_export]
 	pub const STATE_PROTOCOL_VERSION: u32 = 19;
 
 	#[pymodule_export]
 	use crate::{
-		calculator::CalculatorConfig,
 		callback::{OperatorStats, TraceWriter},
-		clock::PyClock,
-		likelihood::{
-			CompoundLikelihood, DnaLikelihood, GammaLikelihood,
-			HeteroLikelihood, StateLikelihood,
-		},
 		mcmc::Mcmc,
 		operators::{
 			ClassvecFlip, FixedHeightSPR, Proposal, SubtreeLeap,
-		},
-		parameters::{
-			MRCA, PyClassVector, PyDatedTree, PyIntVector, PyReal,
-			PyRealVector, Root,
 		},
 		priors::{
 			BayesianSkyline, BirthDeathSkyline, BoundInt,
@@ -42,7 +45,6 @@ pub mod pymodule {
 			MarkovChainDistribution, Monophyly, PyBound,
 			PyDistribution, SymmetricDirichlet, Yule,
 		},
-		substitution::{GTR, GenericSubstitution, HKY, JC, K80},
 	};
 
 	#[pymodule_init]

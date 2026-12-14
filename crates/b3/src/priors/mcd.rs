@@ -1,7 +1,7 @@
 use computare_distributions::{Continuous, Gamma};
 use pyo3::prelude::*;
 
-use crate::parameters::PyRealVector;
+use phylo::parameters::PyRealVector;
 
 /// Markov chain distribution over a vector
 ///

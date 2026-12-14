@@ -3,9 +3,9 @@ use std::collections::VecDeque;
 use anyhow::Result;
 use pyo3::prelude::*;
 
-use crate::parameters::PyDatedTree;
 use data::tree::Leaf;
 use data::tree::RootedTree;
+use phylo::parameters::PyDatedTree;
 
 #[derive(Debug)]
 #[pyclass(module = "aspartik.b3.priors", frozen)]

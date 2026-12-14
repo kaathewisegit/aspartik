@@ -13,7 +13,8 @@ use std::{
 	time::Duration,
 };
 
-use crate::{mcmc::StepResult, parameters::PyParameter};
+use crate::mcmc::StepResult;
+use phylo::parameters::PyParameter;
 use rng::Rng;
 use util::{
 	atomic::MonotonicU32, py_bail, py_call_method, py_check_method,

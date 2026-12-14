@@ -7,11 +7,10 @@ use std::{fs, io::Write, path::Path};
 
 use crate::{
 	PyCallback, STATE_PROTOCOL_VERSION,
-	likelihood::Likelihood,
 	operators::{Proposal, PyOperator, Scheduler},
-	parameters::PyParameter,
 	priors::PyPrior,
 };
+use phylo::{likelihood::Likelihood, parameters::PyParameter};
 use rng::PyRng;
 use util::{atomic::MonotonicF64, seconds_since_unix, time};
 use verbatim::{DynVerbatimWriter, VerbatimReader, VerbatimWriter};

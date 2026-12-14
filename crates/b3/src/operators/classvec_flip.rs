@@ -2,7 +2,7 @@ use pyo3::prelude::*;
 use rand::RngExt;
 
 use super::Proposal;
-use crate::parameters::{PyClassVector, PyParameter};
+use phylo::parameters::{PyClassVector, PyParameter};
 use rng::PyRng;
 
 #[pyclass(module = "aspartik.b3.operators", frozen)]

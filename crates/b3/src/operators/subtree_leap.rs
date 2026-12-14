@@ -5,8 +5,8 @@ use pyo3::prelude::*;
 use rand::seq::IndexedRandom;
 
 use super::Proposal;
-use crate::parameters::{DatedTree, PyDatedTree, PyParameter};
 use data::tree::{Internal, Node};
+use phylo::parameters::{DatedTree, PyDatedTree, PyParameter};
 use rng::PyRng;
 use util::{atomic::MonotonicF64, py_call_method};
 

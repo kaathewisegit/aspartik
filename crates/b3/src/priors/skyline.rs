@@ -3,8 +3,8 @@ use parking_lot::Mutex;
 use pyo3::prelude::*;
 
 use super::coalescent::Intervals;
-use crate::parameters::{Parameter, PyDatedTree, PyIntVector, PyRealVector};
 use data::tree::RootedTree;
+use phylo::parameters::{Parameter, PyDatedTree, PyIntVector, PyRealVector};
 
 #[derive(Debug)]
 #[pyclass(module = "aspartik.b3.priors", frozen)]

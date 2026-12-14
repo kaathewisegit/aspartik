@@ -1,7 +1,7 @@
 use pyo3::prelude::*;
 
-use crate::parameters::{MRCA, PyReal, PyRealVector, Root};
 use distributions::ContinuousDistribution;
+use phylo::parameters::{MRCA, PyReal, PyRealVector, Root};
 
 #[derive(Debug, FromPyObject)]
 enum DistributionParam {
