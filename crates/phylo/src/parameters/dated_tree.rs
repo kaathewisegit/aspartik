@@ -760,10 +760,6 @@ impl DatedTree {
 		out
 	}
 
-	pub fn mrca(&self, a: Node, b: Node) -> Internal {
-		RootedTree::mrca(self, a, b)
-	}
-
 	pub fn is_grandparent(&self, node: Internal) -> bool {
 		let [left, right] = self.children_of(node);
 		self.is_internal(left) && self.is_internal(right)
@@ -1343,7 +1339,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	}
 
 	/// The most recent common ancestor of `a` and `b`
-	fn mrca(&self, a: Node, b: Node) -> Internal {
+	fn mrca(&self, a: Node, b: Node) -> Node {
 		self.inner().mrca(a, b)
 	}
 

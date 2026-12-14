@@ -146,7 +146,7 @@ pub trait RootedTree {
 	/// Returns `None` if the edge root
 	fn edge_length(&self, node: Node) -> Option<f64>;
 
-	fn mrca(&self, mut a: Node, mut b: Node) -> Internal {
+	fn mrca(&self, mut a: Node, mut b: Node) -> Node {
 		let (orig_a, orig_b) = (a, b);
 		while a != b {
 			a = self.parent_of(a)
@@ -156,7 +156,7 @@ pub trait RootedTree {
 				.map(|parent| *parent)
 				.unwrap_or(orig_a);
 		}
-		Internal(a.0)
+		a
 	}
 
 	fn to_newick(&self) -> String {

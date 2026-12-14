@@ -44,9 +44,9 @@ fn triplet_topology(tree: &BinaryTree, leaves: [Node; 3]) -> usize {
 	let ancestors = [tree.mrca(a, b), tree.mrca(a, c), tree.mrca(b, c)];
 	let depths = ancestors.map(|mut node| {
 		let mut depth = 0;
-		while let Some(parent) = tree.parent_of(*node) {
+		while let Some(parent) = tree.parent_of(node) {
 			depth += 1;
-			node = parent;
+			node = *parent;
 		}
 		depth
 	});

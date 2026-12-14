@@ -1,7 +1,7 @@
 use pyo3::{PyResult, exceptions::PyValueError, prelude::*};
 
 use super::{Node, PyDatedTree};
-use data::tree::{Internal, RootedTree};
+use data::tree::RootedTree;
 use util::py_bail;
 
 /// Reference to the root node of a tree
@@ -49,11 +49,11 @@ impl MRCA {
 		Ok(Self { tree, nodes })
 	}
 
-	fn mrca(&self) -> Internal {
+	fn mrca(&self) -> Node {
 		let tree = self.tree.get();
 		let mut out = tree.inner().mrca(self.nodes[0], self.nodes[1]);
 		for &node in &self.nodes[2..] {
-			out = tree.inner().mrca(out.into(), node);
+			out = tree.inner().mrca(out, node);
 		}
 		out
 	}
@@ -61,7 +61,7 @@ impl MRCA {
 	pub fn __float__(&self) -> PyResult<f64> {
 		let tree = self.tree.get();
 		let mrca = self.mrca();
-		Ok(tree.inner().height_of(mrca.into()))
+		Ok(tree.inner().height_of(mrca))
 	}
 
 	pub fn is_changed(&self) -> bool {

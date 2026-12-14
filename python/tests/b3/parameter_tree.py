@@ -205,3 +205,6 @@ def test_mrca(rng: RNG):
 
     assert tree.mrca(leaf0, leaf2) == tree.root
     assert tree.mrca(leaf1, leaf3) == tree.root
+
+    for leaf in tree.leaves():
+        assert tree.mrca(leaf, leaf) == leaf

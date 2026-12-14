@@ -40,8 +40,13 @@ impl Monophyly {
 
 		let mut mrca = tree.mrca(*self.leaves[0], *self.leaves[1]);
 		for leaf in self.leaves.iter().skip(2).copied() {
-			mrca = tree.mrca(*mrca, *leaf);
+			mrca = tree.mrca(mrca, *leaf);
 		}
+
+		let Some(mrca) = tree.as_internal(mrca) else {
+			// The input node set is a single leaf node
+			return Ok(0.0);
+		};
 
 		let mut count: usize = 0;
 		let mut queue = VecDeque::from([mrca]);
