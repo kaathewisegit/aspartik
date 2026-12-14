@@ -9,7 +9,10 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
+phylo = { workspace = true }
+rng = { workspace = true }
 util = { workspace = true }
+
 pyo3 = { workspace = true, features = ["anyhow"] }
 
 [lints]

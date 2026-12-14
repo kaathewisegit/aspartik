@@ -1,6 +1,7 @@
 use pyo3::prelude::*;
 
-mod searcher;
+mod estimator;
+mod operators;
 
 #[pymodule(name = "_ml_rust_impl")]
 pub mod pymodule {
