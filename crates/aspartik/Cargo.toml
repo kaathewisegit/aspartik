@@ -12,6 +12,7 @@ repository.workspace = true
 b3 = { workspace = true }
 data = { workspace = true }
 distributions = { workspace = true }
+ml = { workspace = true }
 phylo = { workspace = true }
 rng = { workspace = true }
 
