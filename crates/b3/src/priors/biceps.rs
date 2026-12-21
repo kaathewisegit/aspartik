@@ -113,6 +113,70 @@ impl Biceps {
 	pub(crate) fn reject(&self) {
 		self.intervals.lock().reject();
 	}
+
+	/// Returns a tuple of `(heights, population_sizes)` lists
+	///
+	/// `heights` contains the end of each node group (so the final one is
+	/// `tree.height_of(tree.root)`).  And `population_sizes` is the
+	/// smoothed population size of that interval.
+	fn intervals(&self) -> (Vec<f64>, Vec<f64>) {
+		// This is mostly a copy-paste of `probability`, so it has to be
+		// kept in sync
+
+		let intervals = &mut *self.intervals.lock();
+		let tree = &*self.tree.get().inner();
+		let population_shape =
+			self.population_shape.get().inner().value();
+		let population_mean =
+			self.population_mean.get().inner().value();
+
+		let alpha = population_shape;
+		let mut beta = population_mean * (alpha - 1.0);
+
+		intervals.update(tree);
+
+		let root = tree.root();
+		let mut heights = Vec::new();
+		let mut sizes = Vec::new();
+
+		let mut last_height = intervals.state()[0].1;
+		let mut num_lineages = 1.0;
+		let mut num_coalescents = 0u32;
+		let mut r_i = 0.0;
+
+		for &(node, height) in intervals.state().iter().skip(1) {
+			let delta = height - last_height;
+
+			let num_combinations =
+				(num_lineages * (num_lineages - 1.0)) / 2.0;
+			r_i += num_combinations * delta;
+
+			if tree.is_internal(node) {
+				num_coalescents += 1;
+				num_lineages -= 1.0;
+			} else {
+				num_lineages += 1.0;
+			}
+
+			if num_coalescents >= 30 || node == *root {
+				let beta_r = beta + r_i;
+				let a_sum = alpha + f64::from(num_coalescents)
+					- 1.0;
+
+				heights.push(height);
+				sizes.push(beta_r / a_sum);
+
+				num_coalescents = 0;
+				r_i = 0.0;
+
+				beta = (beta_r / a_sum) * (alpha - 1.0);
+			}
+
+			last_height = height;
+		}
+
+		(heights, sizes)
+	}
 }
 
 fn log_gamma_ratio(base: f64, count: u32) -> f64 {
