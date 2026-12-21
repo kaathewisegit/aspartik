@@ -37,7 +37,6 @@ impl Biceps {
 		})
 	}
 
-	#[allow(unused)]
 	pub(crate) fn probability(&self) -> Result<f64> {
 		let intervals = &mut *self.intervals.lock();
 		let tree = &*self.tree.get().inner();
@@ -62,12 +61,11 @@ impl Biceps {
 		let mut r_i = 0.0;
 		let mut q_i = 1.0;
 
-		// duplicated from coalescent::calculate
 		for &(node, height) in intervals.state().iter().skip(1) {
 			let delta = height - last_height;
 
 			let num_combinations =
-				(num_lineages * num_lineages - 1.0) / 2.0;
+				(num_lineages * (num_lineages - 1.0)) / 2.0;
 			r_i += num_combinations * delta;
 
 			if tree.is_internal(node) {
@@ -78,17 +76,22 @@ impl Biceps {
 				num_lineages += 1.0;
 			}
 
-			if num_coalescents > 30 || node == *root {
-				let mean = beta * r_i
-					/ (alpha + f64::from(num_coalescents)
-						- 1.0);
-				beta = mean * (alpha - 1.0);
+			if num_coalescents >= 30 || node == *root {
+				let beta_r = beta + r_i;
+				let a_sum = alpha + f64::from(num_coalescents)
+					- 1.0;
+				let mean = beta_r / a_sum;
 
-				// TODO: out
+				out += log_gamma_ratio(alpha, num_coalescents);
+				out += alpha * beta.ln();
+				out -= (a_sum + 1.0) * beta_r.ln();
+				out += q_i.ln();
 
 				num_coalescents = 0;
 				r_i = 0.0;
 				q_i = 1.0;
+
+				beta = mean * (alpha - 1.0);
 			}
 
 			last_height = height;
@@ -110,4 +113,8 @@ impl Biceps {
 	pub(crate) fn reject(&self) {
 		self.intervals.lock().reject();
 	}
+}
+
+fn log_gamma_ratio(base: f64, count: u32) -> f64 {
+	(0..count).map(|count| (base + f64::from(count)).ln()).sum()
 }
