@@ -21,6 +21,8 @@ computare-buffer = { workspace = true }
 computare-distributions = { workspace = true }
 computare-linalg = { workspace = true }
 cudarc = { workspace = true, features = ["driver", "nvrtc", "dynamic-loading", "cuda-13000", "std"] }
+fearless_simd = { workspace = true }
+fearless_simd_macros = { workspace = true }
 fork_union = { workspace = true }
 parking_lot = { workspace = true }
 picoarrow = { workspace = true }
