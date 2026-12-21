@@ -170,6 +170,16 @@ class ExponentialGrowth(Prior):
     def is_changed(self) -> bool: ...
 
 @dataclass
+class BICEPS(Prior):
+    tree: DatedTree
+    population_shape: Real
+    population_mean: Real
+
+    # Prior
+    def probability(self) -> float: ...
+    def is_changed(self) -> bool: ...
+
+@dataclass
 class BayesianSkyline(Prior):
     tree: DatedTree
     population_sizes: RealVector

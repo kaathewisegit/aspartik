@@ -40,7 +40,7 @@ pub mod pymodule {
 			ClassvecFlip, FixedHeightSPR, Proposal, SubtreeLeap,
 		},
 		priors::{
-			BayesianSkyline, BirthDeathSkyline, BoundInt,
+			BayesianSkyline, Biceps, BirthDeathSkyline, BoundInt,
 			ConstantPopulation, ExponentialGrowth,
 			MarkovChainDistribution, Monophyly, PyBound,
 			PyDistribution, SymmetricDirichlet, Yule,

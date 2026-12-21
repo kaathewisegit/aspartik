@@ -15,6 +15,7 @@ mod skyline;
 mod yule;
 
 pub use bdsky::BirthDeathSkyline;
+pub use biceps::Biceps;
 pub use bound::{BoundInt, PyBound};
 pub use coalescent::{ConstantPopulation, ExponentialGrowth};
 pub use dirichlet::SymmetricDirichlet;
@@ -27,6 +28,7 @@ pub use yule::Yule;
 /// A prior implemented in Rust
 #[derive(Debug, FromPyObject)]
 pub enum Prior {
+	Biceps(Py<Biceps>),
 	BirthDeathSkyline(Py<BirthDeathSkyline>),
 	Bound(Py<PyBound>),
 	BoundInt(Py<BoundInt>),
@@ -43,6 +45,7 @@ pub enum Prior {
 impl Prior {
 	pub(crate) fn probability(&self) -> Result<f64> {
 		match self {
+			Self::Biceps(prior) => prior.get().probability(),
 			Self::BirthDeathSkyline(prior) => {
 				prior.get().probability()
 			}
@@ -73,6 +76,7 @@ impl Prior {
 
 	pub(crate) fn is_changed(&self) -> bool {
 		match self {
+			Self::Biceps(prior) => prior.get().is_changed(),
 			Self::BirthDeathSkyline(prior) => {
 				prior.get().is_changed()
 			}
@@ -101,6 +105,10 @@ impl Prior {
 
 	pub(crate) fn accept(&self) -> Result<()> {
 		match self {
+			Self::Biceps(prior) => {
+				prior.get().accept();
+				Ok(())
+			}
 			Self::ConstantPopulation(prior) => {
 				prior.get().accept();
 				Ok(())
@@ -119,6 +127,10 @@ impl Prior {
 
 	pub(crate) fn reject(&self) -> Result<()> {
 		match self {
+			Self::Biceps(prior) => {
+				prior.get().reject();
+				Ok(())
+			}
 			Self::ConstantPopulation(prior) => {
 				prior.get().reject();
 				Ok(())
