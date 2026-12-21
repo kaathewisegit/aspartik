@@ -4,6 +4,7 @@ use pyo3::{conversion::FromPyObject, prelude::*};
 use util::atomic::MonotonicF64;
 
 mod bdsky;
+mod biceps;
 mod bound;
 mod coalescent;
 mod dirichlet;
