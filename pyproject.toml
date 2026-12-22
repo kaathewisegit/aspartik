@@ -24,15 +24,15 @@ analysis = [
 
 [dependency-groups]
 dev = [
-	"maturin[patchelf]~=1.16 ; sys_platform == 'linux'",
-	"maturin~=1.16 ; sys_platform != 'linux'",
+	"maturin[patchelf]~=1.17 ; sys_platform == 'linux'",
+	"maturin~=1.17 ; sys_platform != 'linux'",
 	"mpmath~=1.4",
 	"gmpy2~=2.3",
 	"polars~=2.2",
 	"pdoc~=16.0",
-	"ty~=1.0",
+	"ty~=1.5",
 	"pytest~=9.2",
-	"ruff~=0.17",
+	"ruff~=0.17.8",
 	"cliclass~=0.1.0a1", # duplicated from `cli`
 	"dendropy~=5.1",
 ]
