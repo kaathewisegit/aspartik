@@ -54,6 +54,12 @@ class WilsonBalding(Operator):
             tree.height_of(i), tree.height_of(i_brother)
         )
         after = tree.height_of(j_parent) - max(tree.height_of(i), tree.height_of(j))
+        if after <= 0:
+            return Proposal.Abort()
+        new_i_parent_height = rng.random_float(
+            max(tree.height_of(i), tree.height_of(j)),
+            tree.height_of(j_parent),
+        )
         ratio = log(after / before)
 
         # Cut out i_parent and replace it with a direct edge from grandparent
@@ -65,6 +71,7 @@ class WilsonBalding(Operator):
         # Replace i_brother edge from i_parent with j.  Once again, we've
         # enforced i_parent being above j earlier
         tree.replace_child(i_parent, i_brother, j)
+        tree.set_height(i_parent, new_i_parent_height)
 
         return Proposal.Hastings(ratio)
 
