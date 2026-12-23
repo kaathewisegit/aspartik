@@ -31,6 +31,7 @@ from aspartik.b3.operators import (
 )
 from aspartik.b3.optimizers import Optimizer
 from aspartik.b3.priors import (
+    BICEPS,
     BayesianSkyline,
     BirthDeathSkyline,
     Bound,
@@ -661,7 +662,7 @@ def _beast1_run(c: MCMCConfig, config: str):
 def _b3_config(c: MCMCConfig):
     rng = RNG(c.seed)
 
-    parameters, operators, priors = [], [], []
+    operators, priors = [], []
     items = {}
 
     tree = DatedTree(c.msa.sequence_names(), rng)
@@ -671,13 +672,12 @@ def _b3_config(c: MCMCConfig):
         tree.set_random_heights(0.1, rng)
         tree.accept()
     items["tree"] = tree
-    parameters.append(tree)
 
     def create_real(
         initial: float,
         name: str,
         dist: Continuous,
-        weight: int,
+        weight: float,
         positive: bool = True,
     ):
         if name in c.param_priors:
@@ -686,7 +686,6 @@ def _b3_config(c: MCMCConfig):
         param = Real(initial)
         items[name] = param
         priors.append(Distribution(param, dist))
-        parameters.append(param)
         if positive:
             operators.append(ScaleReal(param, Uniform(0, 1), rng, weight=weight))
         else:
@@ -697,7 +696,6 @@ def _b3_config(c: MCMCConfig):
     def create_frequencies():
         frequencies = RealVector.repeat(0.25, 4)
         items["frequencies"] = frequencies
-        parameters.append(frequencies)
         operators.append(DeltaExchange(frequencies, rng=rng, weight=1))
         priors.append(SymmetricDirichlet(frequencies, 1))
         return frequencies
@@ -717,28 +715,30 @@ def _b3_config(c: MCMCConfig):
             frequencies = create_frequencies()
             rates = RealVector.repeat(1.0, 6)
             items["rates"] = rates
-            parameters.append(rates)
             operators.append(DeltaExchange(rates, rng=rng, weight=1))
             priors.append(SymmetricDirichlet(rates, 6))
 
             sub_model = GTR(frequencies, rates)
 
+    prior_op_weight = max(3, min(0.03 * c.msa.num_sequences, 30))
     match c.tree_prior:
         case "yule":
-            birth_rate = create_real(1.0, "birth_rate", LogNormal(1.0, 1.5), weight=3)
+            birth_rate = create_real(
+                1.0, "birth_rate", LogNormal(1.0, 1.5), weight=prior_op_weight
+            )
             yule = Yule(tree, birth_rate)
             items["prior/yule"] = yule
             priors.append(yule)
         case "constant":
             population_size = create_real(
-                1.0, "population_size", Gamma(0.001, 1000.0), weight=3
+                1.0, "population_size", Gamma(0.001, 1000.0), weight=prior_op_weight
             )
             coalescent = ConstantPopulation(tree, population_size)
             items["prior/coalescent"] = coalescent
             priors.append(coalescent)
         case "exponential":
             population_size = create_real(
-                1.0, "population_size", Gamma(0.001, 1000.0), weight=3
+                1.0, "population_size", Gamma(0.001, 1000.0), weight=prior_op_weight
             )
             growth_rate = create_real(
                 1.0, "growth_rate", Laplace(0, 100), weight=3, positive=False
@@ -747,6 +747,19 @@ def _b3_config(c: MCMCConfig):
             coalescent = ExponentialGrowth(tree, population_size, growth_rate)
             items["prior/coalescent"] = coalescent
             priors.extend([Bound(growth_rate), coalescent])
+        case "biceps":
+            population_shape = Real(3.0)
+            items["population_shape"] = population_shape
+
+            population_mean = Real(1.0)
+            items["population_mean"] = population_mean
+            operators.append(
+                ScaleReal(population_mean, Uniform(0, 1), rng, weight=prior_op_weight)
+            )
+
+            biceps = BICEPS(tree, population_shape, population_mean)
+            items["prior/coalescent"] = biceps
+            priors.append(biceps)
 
         case s if re.match(r"^bdsky(:\d+)?$", s):
             intervals = int(s.split(":")[1]) if ":" in s else 10
@@ -755,20 +768,19 @@ def _b3_config(c: MCMCConfig):
                 tree.height_of(tree.root), "origin", LogNormal(0, 1), weight=5
             )
             become_uninfectious_rate = create_real(
-                1.0, "become_uninfectious_rate", LogNormal(0, 1), weight=2
+                1.0, "become_uninfectious_rate", LogNormal(0, 1), weight=prior_op_weight
             )
             sampling_proportion = create_real(
-                1e-3, "sampling_proportion", Beta(1, 1), weight=10
+                1e-3, "sampling_proportion", Beta(1, 1), weight=prior_op_weight * 2
             )
 
             reproductive_number = RealVector.repeat(2, intervals)
             items["reproductive_number"] = reproductive_number
-            parameters.append(reproductive_number)
             rn_dist = c.param_priors.get("reproductive_number", LogNormal(0, 1))
             priors.append(Distribution(reproductive_number, rn_dist))
             operators.append(
                 ScaleRealVector(
-                    reproductive_number, Uniform(0, 1), rng, weight=intervals
+                    reproductive_number, Uniform(0, 1), rng, weight=intervals * 5
                 )
             )
 
@@ -787,7 +799,6 @@ def _b3_config(c: MCMCConfig):
 
             population_sizes = RealVector.repeat(1.0, groups)
             items["population_sizes"] = population_sizes
-            parameters.append(population_sizes)
             priors.append(MarkovChainDistribution(population_sizes))
             operators.append(
                 ScaleRealVector(population_sizes, Uniform(0, 1), rng, weight=15)
@@ -795,7 +806,6 @@ def _b3_config(c: MCMCConfig):
 
             group_sizes = IntVector.repeat(0, groups)
             items["group_sizes"] = group_sizes
-            parameters.append(group_sizes)
             operators.append(DeltaExchangeInt(group_sizes, rng, weight=6))
 
             coalescent = BayesianSkyline(tree, population_sizes, group_sizes)
@@ -814,7 +824,6 @@ def _b3_config(c: MCMCConfig):
         case float(clock_rate):
             clock_rate_p = Real(clock_rate)
             items["clock_rate"] = clock_rate_p
-            parameters.append(clock_rate_p)
             clock = Clock.Strict(clock_rate_p)
     assert clock is not None
     assert clock_rate_p is not None
