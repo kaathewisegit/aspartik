@@ -24,7 +24,7 @@ impl Transitions {
 
 	pub fn update(
 		&mut self,
-		tree: &mut DatedTree,
+		tree: &DatedTree,
 		substitution: &mut dyn SubstitutionModel,
 		clock_rate: impl Fn(u32) -> f64,
 	) -> Result<()> {

@@ -87,6 +87,7 @@ impl GammaLikelihood {
 			launched_update: false.into(),
 		};
 		out.tree.get().write().mark_all_edges_updated();
+		out.update()?;
 		out.likelihood()?;
 		// likelihood sets `last` and accept updates the cache, so
 		// neither cache nor last will be NaN.
@@ -95,17 +96,8 @@ impl GammaLikelihood {
 	}
 
 	pub fn likelihood(&self) -> Result<f64> {
-		let mut tree = self.tree.get().write();
-		let mut transitions = self.transitions.lock();
-		let mut clock = self.clock.get().inner();
-		let mut substitution = self.substitution.lock();
+		let tree = self.tree.get().read();
 		let alpha = self.alpha.get().read();
-
-		clock.update(&mut tree)?;
-
-		if substitution.update()? {
-			tree.mark_all_edges_updated();
-		}
 
 		let is_changed = tree.is_changed() || alpha.is_changed();
 
@@ -113,21 +105,18 @@ impl GammaLikelihood {
 			self.last.store(self.cache.load());
 			return Ok(self.cache.load());
 		}
+		let mut transitions = self.transitions.lock();
+		let clock = self.clock.get().inner();
+		let mut substitution = self.substitution.lock();
 
-		let mut categories = self.categories.lock();
+		let categories = self.categories.lock();
 		let num_categories = categories.len();
-
-		// recalculate categories if alpha has changed
-		if alpha.is_changed() {
-			tree.mark_all_edges_updated();
-			update_categories(&alpha, &mut categories);
-		}
 
 		for (transition, category) in
 			transitions.iter_mut().zip(categories.iter())
 		{
 			transition.update(
-				&mut tree,
+				&tree,
 				&mut **substitution,
 				|edge| clock.get_rate(edge) * category,
 			)?;
@@ -166,6 +155,27 @@ impl GammaLikelihood {
 
 		self.last.store(likelihood);
 		Ok(likelihood)
+	}
+
+	pub(crate) fn update(&self) -> Result<()> {
+		let mut tree = self.tree.get().write();
+		let mut clock = self.clock.get().inner();
+		let mut substitution = self.substitution.lock();
+		let alpha = self.alpha.get().read();
+
+		clock.update(&mut tree)?;
+
+		if substitution.update()? {
+			tree.mark_all_edges_updated();
+		}
+
+		// recalculate categories if alpha has changed
+		if alpha.is_changed() {
+			tree.mark_all_edges_updated();
+			update_categories(&alpha, &mut self.categories.lock());
+		}
+
+		Ok(())
 	}
 
 	pub fn accept(&self) -> Result<()> {

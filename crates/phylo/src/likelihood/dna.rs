@@ -62,6 +62,7 @@ impl DnaLikelihood {
 			launched_update: false.into(),
 		};
 		out.tree.get().write().mark_all_edges_updated();
+		out.update()?;
 		out.likelihood()?;
 		// likelihood sets `last` and accept updates the cache, so
 		// neither cache nor last will be NaN.
@@ -70,24 +71,17 @@ impl DnaLikelihood {
 	}
 
 	pub fn likelihood(&self) -> Result<f64> {
-		let mut tree = self.tree.get().write();
-		let mut clock = self.clock.get().inner();
-		let mut substitution = self.substitution.lock();
+		let tree = self.tree.get().read();
 
-		clock.update(&mut tree)?;
-
-		if substitution.update()? {
-			tree.mark_all_edges_updated();
-		}
-
-		// no tree update, return the cache
 		if !tree.is_changed() {
 			self.last.store(self.cache.load());
 			return Ok(self.cache.load());
 		}
+		let clock = self.clock.get().inner();
+		let mut substitution = self.substitution.lock();
 
 		self.transitions.lock().update(
-			&mut tree,
+			&tree,
 			&mut **substitution,
 			|edge| clock.get_rate(edge),
 		)?;
@@ -101,6 +95,20 @@ impl DnaLikelihood {
 			weighted_sum(calculator.likelihoods(), &self.weights);
 		self.last.store(likelihood);
 		Ok(likelihood)
+	}
+
+	pub(crate) fn update(&self) -> Result<()> {
+		let mut tree = self.tree.get().write();
+		let mut clock = self.clock.get().inner();
+		let mut substitution = self.substitution.lock();
+
+		clock.update(&mut tree)?;
+
+		if substitution.update()? {
+			tree.mark_all_edges_updated();
+		}
+
+		Ok(())
 	}
 
 	pub fn accept(&self) -> Result<()> {

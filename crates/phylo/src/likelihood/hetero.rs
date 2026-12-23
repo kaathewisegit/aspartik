@@ -91,6 +91,7 @@ impl HeteroLikelihood {
 			launched_update: false.into(),
 		};
 		out.tree.get().write().mark_all_edges_updated();
+		out.update()?;
 		out.likelihood()?;
 		// likelihood sets `last` and accept updates the cache, so
 		// neither cache nor last will be NaN.
@@ -99,25 +100,14 @@ impl HeteroLikelihood {
 	}
 
 	pub fn likelihood(&self) -> Result<f64> {
-		let mut tree = self.tree.get().write();
-		let mut transitions = self.transitions.lock();
-		let mut substitutions = self.substitutions.lock();
-
-		for clock in &self.clocks {
-			let mut clock = clock.get().inner();
-			clock.update(&mut tree)?;
-		}
-
-		for substitution in substitutions.iter_mut() {
-			if substitution.update()? {
-				tree.mark_all_edges_updated();
-			}
-		}
+		let tree = self.tree.get().read();
 
 		if !tree.is_changed() {
 			self.last.store(self.cache.load());
 			return Ok(self.cache.load());
 		}
+		let mut transitions = self.transitions.lock();
+		let mut substitutions = self.substitutions.lock();
 
 		for ((transition, clock), substitution) in transitions
 			.iter_mut()
@@ -126,7 +116,7 @@ impl HeteroLikelihood {
 		{
 			let clock = clock.get().inner();
 			transition.update(
-				&mut tree,
+				&tree,
 				&mut **substitution,
 				|edge| clock.get_rate(edge),
 			)?;
@@ -166,6 +156,23 @@ impl HeteroLikelihood {
 
 		self.last.store(out);
 		Ok(out)
+	}
+
+	pub(crate) fn update(&self) -> Result<()> {
+		let mut tree = self.tree.get().write();
+
+		for clock in &self.clocks {
+			let mut clock = clock.get().inner();
+			clock.update(&mut tree)?;
+		}
+
+		for substitution in self.substitutions.lock().iter_mut() {
+			if substitution.update()? {
+				tree.mark_all_edges_updated();
+			}
+		}
+
+		Ok(())
 	}
 
 	pub fn accept(&self) -> Result<()> {

@@ -40,6 +40,10 @@ impl CompoundLikelihood {
 		results.into_iter().sum()
 	}
 
+	pub(crate) fn update(&self) -> Result<()> {
+		self.likelihoods.iter().try_for_each(|l| l.update())
+	}
+
 	pub fn accept(&self) -> Result<()> {
 		self.likelihoods.iter().try_for_each(|l| l.accept())
 	}

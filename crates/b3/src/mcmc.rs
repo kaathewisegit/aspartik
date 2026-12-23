@@ -66,6 +66,7 @@ impl Mcmc {
 			rng,
 			parameters,
 		};
+		out.likelihood.update()?;
 		out.posterior
 			.store(out.likelihood.likelihood()? + out.prior()?);
 		Ok(out)
@@ -200,6 +201,7 @@ impl Mcmc {
 		self.rng.get().load(&mut reader)?;
 
 		// update calculators
+		self.likelihood.update()?;
 		self.likelihood.likelihood()?;
 		// update priors
 		for py_prior in &self.priors {
@@ -334,7 +336,9 @@ impl Mcmc {
 			return Ok(PriorReject);
 		}
 
-		let (likelihood, time) = time! {self.likelihood.likelihood()?};
+		self.likelihood.update()?;
+		let (likelihood, time) =
+			time! { self.likelihood.likelihood()? };
 
 		if likelihood == f64::NEG_INFINITY {
 			return Ok(Reject);

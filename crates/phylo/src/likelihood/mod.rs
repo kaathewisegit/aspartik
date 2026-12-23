@@ -45,6 +45,16 @@ pub enum Likelihood {
 }
 
 impl Likelihood {
+	pub fn update(&self) -> Result<()> {
+		match self {
+			Likelihood::Dna(l) => l.get().update(),
+			Likelihood::Gamma(l) => l.get().update(),
+			Likelihood::Compound(l) => l.get().update(),
+			Likelihood::Hetero(l) => l.get().update(),
+			Likelihood::State(l) => l.get().update(),
+		}
+	}
+
 	pub fn likelihood(&self) -> Result<f64> {
 		match self {
 			Likelihood::Dna(l) => l.get().likelihood(),
