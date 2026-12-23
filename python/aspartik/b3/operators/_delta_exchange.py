@@ -11,9 +11,8 @@ class DeltaExchange(Operator, TunableOperator):
     """Scales a multidimensional parameter without changing its sum
 
     This operator is analogous to BEAST's `DeltaExchangeOperator`.  It picks
-    two random dimensions from a parameter, samples a random delta from
-    `distribution`, and increments one of them by delta and decrements the
-    other one.
+    two random dimensions from a parameter, samples a random delta, and
+    increments one of them by delta and decrements the other one.
     """
 
     param: RealVector
