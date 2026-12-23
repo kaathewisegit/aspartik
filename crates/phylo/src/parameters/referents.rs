@@ -19,8 +19,8 @@ impl Root {
 
 	pub fn __float__(&self) -> PyResult<f64> {
 		let tree = self.tree.get();
-		let root = tree.inner().root();
-		Ok(tree.inner().height_of(root.into()))
+		let root = tree.read().root();
+		Ok(tree.read().height_of(root.into()))
 	}
 
 	pub fn is_changed(&self) -> bool {
@@ -51,9 +51,9 @@ impl MRCA {
 
 	fn mrca(&self) -> Node {
 		let tree = self.tree.get();
-		let mut out = tree.inner().mrca(self.nodes[0], self.nodes[1]);
+		let mut out = tree.read().mrca(self.nodes[0], self.nodes[1]);
 		for &node in &self.nodes[2..] {
-			out = tree.inner().mrca(out, node);
+			out = tree.read().mrca(out, node);
 		}
 		out
 	}
@@ -61,7 +61,7 @@ impl MRCA {
 	pub fn __float__(&self) -> PyResult<f64> {
 		let tree = self.tree.get();
 		let mrca = self.mrca();
-		Ok(tree.inner().height_of(mrca))
+		Ok(tree.read().height_of(mrca))
 	}
 
 	pub fn is_changed(&self) -> bool {

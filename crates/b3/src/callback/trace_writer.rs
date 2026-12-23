@@ -108,10 +108,10 @@ impl Item {
 	fn update(&mut self) -> Result<()> {
 		match &mut self.array {
 			LoggedArray::Real { real, array } => {
-				array.push(real.get().inner().value());
+				array.push(real.get().read().value());
 			}
 			LoggedArray::RealVector { vector, array } => {
-				let vector = vector.get().inner();
+				let vector = vector.get().read();
 				array.push(|n| {
 					for i in 0..vector.len() {
 						n.push(vector[i]);
@@ -119,7 +119,7 @@ impl Item {
 				})?;
 			}
 			LoggedArray::ClassVector { classvec, array } => {
-				let classvec = classvec.get().inner();
+				let classvec = classvec.get().read();
 				array.push(|n| {
 					for i in 0..classvec.len() {
 						n.push(classvec[i]);
@@ -127,7 +127,7 @@ impl Item {
 				})?;
 			}
 			LoggedArray::IntVector { vector, array } => {
-				let vector = vector.get().inner();
+				let vector = vector.get().read();
 				array.push(|n| {
 					for i in 0..vector.len() {
 						n.push(vector[i]);
@@ -145,7 +145,7 @@ impl Item {
 				length,
 				height,
 			} => {
-				let tree = &*tree.get().inner();
+				let tree = &*tree.get().read();
 				length.push(tree.total_length());
 				height.push(tree.height_of(*tree.root()));
 				parents.push(|n| {
@@ -266,7 +266,7 @@ impl TraceWriter {
 				val.cast::<PyRealVector>()
 			{
 				let size =
-					real_vector.get().inner().len() as i32;
+					real_vector.get().read().len() as i32;
 				LoggedArray::RealVector {
 					vector: real_vector.clone().unbind(),
 					array: ArrayFixedSizeList::new(
@@ -276,8 +276,7 @@ impl TraceWriter {
 				}
 			} else if let Ok(int_vector) = val.cast::<PyIntVector>()
 			{
-				let size =
-					int_vector.get().inner().len() as i32;
+				let size = int_vector.get().read().len() as i32;
 
 				LoggedArray::IntVector {
 					vector: int_vector.clone().unbind(),
@@ -290,7 +289,7 @@ impl TraceWriter {
 				val.cast::<PyClassVector>()
 			{
 				let size =
-					class_vector.get().inner().len() as i32;
+					class_vector.get().read().len() as i32;
 				LoggedArray::ClassVector {
 					classvec: class_vector.clone().unbind(),
 					array: ArrayFixedSizeList::new(

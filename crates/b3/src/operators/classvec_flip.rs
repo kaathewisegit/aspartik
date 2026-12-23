@@ -31,7 +31,7 @@ impl ClassvecFlip {
 	}
 
 	fn propose(&self) -> Proposal {
-		let classvec = &mut *self.classvec.get().inner();
+		let classvec = &mut *self.classvec.get().write();
 		let rng = &mut *self.rng.get().inner();
 
 		let index = rng.random_range(0..classvec.len());

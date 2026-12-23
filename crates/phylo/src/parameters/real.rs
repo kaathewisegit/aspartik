@@ -1,5 +1,5 @@
 use anyhow::Result;
-use parking_lot::Mutex;
+use parking_lot::RwLock;
 use pyo3::{basic::CompareOp, prelude::*};
 use verbatim::{DynVerbatimWriter, VerbatimReader};
 
@@ -76,27 +76,27 @@ impl PartialOrd for Real {
 
 #[pyclass(name = "Real", module = "aspartik.phylo.parameters", frozen)]
 pub struct PyReal {
-	inner: Mutex<Real>,
+	inner: RwLock<Real>,
 }
 
 impl_pyparameter_common!(PyReal, Real, {
 	#[new]
 	pub fn new(value: f64) -> Self {
 		Self {
-			inner: Mutex::new(Real::new(value)),
+			inner: RwLock::new(Real::new(value)),
 		}
 	}
 
 	fn set(&self, new_value: f64) {
-		self.inner().set(new_value)
+		self.write().set(new_value)
 	}
 
 	fn scale(&self, factor: f64) -> usize {
-		self.inner().scale(factor)
+		self.write().scale(factor)
 	}
 
 	fn __richcmp__(&self, other: f64, op: CompareOp) -> bool {
-		let this = self.inner().value();
+		let this = self.read().value();
 		match op {
 			CompareOp::Lt => this < other,
 			CompareOp::Le => this <= other,
@@ -108,10 +108,10 @@ impl_pyparameter_common!(PyReal, Real, {
 	}
 
 	fn __float__(&self) -> f64 {
-		self.inner().value()
+		self.read().value()
 	}
 
 	fn __repr__(&self) -> String {
-		format!("Real({})", self.inner().value())
+		format!("Real({})", self.read().value())
 	}
 });

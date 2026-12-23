@@ -161,7 +161,7 @@ pub struct K80 {
 impl K80 {
 	#[new]
 	fn new(kappa: Py<PyReal>) -> Self {
-		let cached_kappa = kappa.get().inner().value();
+		let cached_kappa = kappa.get().read().value();
 		Self {
 			kappa,
 			cached_kappa,
@@ -180,7 +180,7 @@ impl K80 {
 
 impl SubstitutionModel for K80 {
 	fn update(&mut self) -> Result<bool> {
-		let kappa = &*self.kappa.get().inner();
+		let kappa = &*self.kappa.get().read();
 
 		if kappa.is_changed() {
 			self.cached_kappa = kappa.value();
@@ -223,7 +223,7 @@ impl SubstitutionModel for K80 {
 	fn accept(&mut self) {}
 
 	fn reject(&mut self) {
-		self.cached_kappa = self.kappa.get().inner().value();
+		self.cached_kappa = self.kappa.get().read().value();
 	}
 }
 
@@ -284,7 +284,7 @@ pub struct HKY {
 impl HKY {
 	#[new]
 	fn new(frequencies: Py<PyRealVector>, kappa: Py<PyReal>) -> Self {
-		assert_eq!(frequencies.get().inner().len(), 4);
+		assert_eq!(frequencies.get().read().len(), 4);
 
 		let mut out = Self {
 			kappa,
@@ -320,10 +320,10 @@ impl HKY {
 
 	fn update_matrices(&mut self) {
 		self.cached_frequencies = {
-			let freqs = &*self.frequencies.get().inner();
+			let freqs = &*self.frequencies.get().read();
 			[freqs[0], freqs[1], freqs[2], freqs[3]]
 		};
-		self.cached_kappa = self.kappa.get().inner().value();
+		self.cached_kappa = self.kappa.get().read().value();
 
 		let kappa = self.cached_kappa;
 		let [a, c, g, t] = self.cached_frequencies;
@@ -375,8 +375,8 @@ impl HKY {
 
 impl SubstitutionModel for HKY {
 	fn update(&mut self) -> Result<bool> {
-		if self.kappa.get().inner().is_changed()
-			|| self.frequencies.get().inner().is_changed()
+		if self.kappa.get().read().is_changed()
+			|| self.frequencies.get().read().is_changed()
 		{
 			self.update_matrices();
 			Ok(true)
@@ -444,8 +444,8 @@ pub struct GTR {
 impl GTR {
 	#[new]
 	fn new(frequencies: Py<PyRealVector>, rates: Py<PyRealVector>) -> Self {
-		assert_eq!(frequencies.get().inner().len(), 4);
-		assert_eq!(rates.get().inner().len(), 6);
+		assert_eq!(frequencies.get().read().len(), 4);
+		assert_eq!(rates.get().read().len(), 6);
 
 		let mut out = Self {
 			frequencies,
@@ -484,12 +484,12 @@ impl GTR {
 	}
 
 	fn get_rates(&self) -> [f64; 6] {
-		let rates = &*self.rates.get().inner();
+		let rates = &*self.rates.get().read();
 		[rates[0], rates[1], rates[2], rates[3], rates[4], rates[5]]
 	}
 
 	fn get_frequencies(&self) -> [f64; 4] {
-		let freqs = &*self.frequencies.get().inner();
+		let freqs = &*self.frequencies.get().read();
 		[freqs[0], freqs[1], freqs[2], freqs[3]]
 	}
 
@@ -549,8 +549,8 @@ impl GTR {
 
 impl SubstitutionModel for GTR {
 	fn update(&mut self) -> Result<bool> {
-		if self.frequencies.get().inner().is_changed()
-			|| self.rates.get().inner().is_changed()
+		if self.frequencies.get().read().is_changed()
+			|| self.rates.get().read().is_changed()
 		{
 			self.update_matrices();
 			self.has_changed = true;
@@ -622,12 +622,12 @@ impl GenericSubstitution {
 		frequencies: Py<PyRealVector>,
 		rates: Py<PyRealVector>,
 	) -> Result<Self> {
-		let n = frequencies.get().inner().len();
+		let n = frequencies.get().read().len();
 		let expected_rates = n * (n - 1) / 2;
 		ensure!(
-			rates.get().inner().len() == expected_rates,
+			rates.get().read().len() == expected_rates,
 			"expected {expected_rates} rates for {n} states, got {}",
-			rates.get().inner().len(),
+			rates.get().read().len(),
 		);
 
 		let mut out = Self {
@@ -663,8 +663,8 @@ impl GenericSubstitution {
 
 	fn update_matrices(&mut self) -> Result<()> {
 		let n = self.eigenvalues.len();
-		let freqs = self.frequencies.get().inner();
-		let rates = self.rates.get().inner();
+		let freqs = self.frequencies.get().read();
+		let rates = self.rates.get().read();
 
 		let q = &mut *self.scratch;
 
@@ -723,8 +723,8 @@ impl SubstitutionModel for GenericSubstitution {
 	}
 
 	fn update(&mut self) -> Result<bool> {
-		if self.frequencies.get().inner().is_changed()
-			|| self.rates.get().inner().is_changed()
+		if self.frequencies.get().read().is_changed()
+			|| self.rates.get().read().is_changed()
 		{
 			self.update_matrices()?;
 			self.has_changed = true;
@@ -763,7 +763,7 @@ impl SubstitutionModel for GenericSubstitution {
 	}
 
 	fn write_frequencies(&self, dst: &mut [f64]) {
-		let frequencies = self.frequencies.get().inner();
+		let frequencies = self.frequencies.get().read();
 		for i in 0..frequencies.len() {
 			dst[i] = frequencies[i];
 		}

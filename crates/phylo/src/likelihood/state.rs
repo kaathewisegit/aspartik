@@ -79,7 +79,7 @@ impl StateLikelihood {
 			last: f64::NAN.into(),
 			launched_update: false.into(),
 		};
-		out.tree.get().inner().mark_all_edges_updated();
+		out.tree.get().write().mark_all_edges_updated();
 		out.likelihood()?;
 		// likelihood sets `last` and accept updates the cache, so
 		// neither cache nor last will be NaN.
@@ -88,7 +88,7 @@ impl StateLikelihood {
 	}
 
 	pub fn likelihood(&self) -> Result<f64> {
-		let mut tree = self.tree.get().inner();
+		let mut tree = self.tree.get().write();
 		let mut clock = self.clock.get().inner();
 		let mut substitution = self.substitution.lock();
 

@@ -1,5 +1,5 @@
 use anyhow::{Result, ensure};
-use parking_lot::Mutex;
+use parking_lot::RwLock;
 use pyo3::prelude::*;
 use std::{ops::Index, slice::Iter};
 use verbatim::{DynVerbatimWriter, VerbatimReader};
@@ -97,35 +97,35 @@ impl Index<usize> for ClassVector {
 
 #[pyclass(name = "ClassVector", module = "aspartik.phylo.parameters", frozen)]
 pub struct PyClassVector {
-	inner: Mutex<ClassVector>,
+	inner: RwLock<ClassVector>,
 }
 
 impl_pyparameter_common!(PyClassVector, ClassVector, {
 	#[new]
 	pub fn new(num_classes: u32, len: usize) -> Result<Self> {
 		Ok(Self {
-			inner: Mutex::new(ClassVector::new(num_classes, len)?),
+			inner: RwLock::new(ClassVector::new(num_classes, len)?),
 		})
 	}
 
 	pub fn into_list(&self) -> Vec<usize> {
-		self.inner().classes.iter().map(|&c| c as usize).collect()
+		self.read().classes.iter().map(|&c| c as usize).collect()
 	}
 
 	pub fn set(&self, index: usize, category: u32) {
-		self.inner().set(index, category);
+		self.write().set(index, category);
 	}
 
 	#[getter]
 	pub fn num_classes(&self) -> u32 {
-		self.inner().num_classes()
+		self.read().num_classes()
 	}
 
 	pub fn __getitem__(&self, index: usize) -> u32 {
-		self.inner()[index]
+		self.read()[index]
 	}
 
 	pub fn __len__(&self) -> usize {
-		self.inner().len()
+		self.read().len()
 	}
 });

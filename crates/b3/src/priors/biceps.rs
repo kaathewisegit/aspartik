@@ -27,7 +27,7 @@ impl Biceps {
 		population_shape: Py<PyReal>,
 		population_mean: Py<PyReal>,
 	) -> Result<Self> {
-		let intervals = Intervals::new(&tree.get().inner());
+		let intervals = Intervals::new(&tree.get().read());
 
 		Ok(Self {
 			tree,
@@ -39,11 +39,10 @@ impl Biceps {
 
 	pub(crate) fn probability(&self) -> Result<f64> {
 		let intervals = &mut *self.intervals.lock();
-		let tree = &*self.tree.get().inner();
+		let tree = &*self.tree.get().read();
 		let population_shape =
-			self.population_shape.get().inner().value();
-		let population_mean =
-			self.population_mean.get().inner().value();
+			self.population_shape.get().read().value();
+		let population_mean = self.population_mean.get().read().value();
 
 		let alpha = population_shape;
 		let mut beta = population_mean * (alpha - 1.0);
@@ -124,11 +123,10 @@ impl Biceps {
 		// kept in sync
 
 		let intervals = &mut *self.intervals.lock();
-		let tree = &*self.tree.get().inner();
+		let tree = &*self.tree.get().read();
 		let population_shape =
-			self.population_shape.get().inner().value();
-		let population_mean =
-			self.population_mean.get().inner().value();
+			self.population_shape.get().read().value();
+		let population_mean = self.population_mean.get().read().value();
 
 		let alpha = population_shape;
 		let mut beta = population_mean * (alpha - 1.0);

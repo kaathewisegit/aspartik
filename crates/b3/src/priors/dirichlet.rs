@@ -20,7 +20,7 @@ impl SymmetricDirichlet {
 	}
 
 	pub(crate) fn probability(&self) -> f64 {
-		let vec = &*self.vec.get().inner();
+		let vec = &*self.vec.get().read();
 		let k = vec.len();
 		let alpha = self.sum / k as f64;
 

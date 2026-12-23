@@ -39,7 +39,7 @@ impl FixedHeightSPR {
 	}
 
 	fn propose(&self) -> Result<Proposal> {
-		let tree = &mut *self.tree.get().inner();
+		let tree = &mut *self.tree.get().write();
 		let rng = &mut *self.rng.get().inner();
 
 		let root = tree.root();

@@ -24,7 +24,7 @@ impl MarkovChainDistribution {
 	}
 
 	pub(crate) fn probability(&self) -> f64 {
-		let values = self.param.get().inner();
+		let values = self.param.get().read();
 
 		let mut out = -values[0].ln();
 

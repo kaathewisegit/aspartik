@@ -26,10 +26,10 @@ impl BayesianSkyline {
 		pop_sizes: Py<PyRealVector>,
 		group_sizes: Py<PyIntVector>,
 	) -> Result<Self> {
-		let intervals = Intervals::new(&tree.get().inner());
+		let intervals = Intervals::new(&tree.get().read());
 
-		let num_events = tree.get().inner().num_internals();
-		let mut group_sizes_m = group_sizes.get().inner();
+		let num_events = tree.get().read().num_internals();
+		let mut group_sizes_m = group_sizes.get().write();
 		let num_groups = group_sizes_m.len() as u32;
 
 		for i in 0..num_groups {
@@ -53,9 +53,9 @@ impl BayesianSkyline {
 
 	pub(crate) fn probability(&self) -> Result<f64> {
 		let intervals = &mut *self.intervals.lock();
-		let tree = &*self.tree.get().inner();
-		let group_sizes = &*self.group_sizes.get().inner();
-		let pop_sizes = &*self.pop_sizes.get().inner();
+		let tree = &*self.tree.get().read();
+		let group_sizes = &*self.group_sizes.get().write();
+		let pop_sizes = &*self.pop_sizes.get().read();
 
 		intervals.update(tree);
 

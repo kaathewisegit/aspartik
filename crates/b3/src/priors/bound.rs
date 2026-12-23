@@ -66,7 +66,7 @@ impl PyBound {
 	pub(crate) fn probability(&self) -> f64 {
 		match &self.param {
 			BoundParam::Real(param) => {
-				let value = param.get().inner().value();
+				let value = param.get().read().value();
 				if self.lower <= value && value < self.upper {
 					0.0
 				} else {
@@ -74,7 +74,7 @@ impl PyBound {
 				}
 			}
 			BoundParam::Vector(param) => {
-				let vector = param.get().inner();
+				let vector = param.get().read();
 				if vector.iter().all(|&v| {
 					self.lower <= v && v < self.upper
 				}) {
@@ -121,7 +121,7 @@ impl BoundInt {
 	}
 
 	pub(crate) fn probability(&self) -> f64 {
-		let vector = self.param.get().inner();
+		let vector = self.param.get().read();
 		let is_bound = vector.iter().all(|&value| {
 			self.lower.is_none_or(|lower| value >= lower)
 				&& self.upper.is_none_or(|upper| value < upper)
@@ -131,6 +131,6 @@ impl BoundInt {
 	}
 
 	pub(crate) fn is_changed(&self) -> bool {
-		self.param.get().inner().is_changed()
+		self.param.get().read().is_changed()
 	}
 }

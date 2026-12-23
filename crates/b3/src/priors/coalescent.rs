@@ -144,7 +144,7 @@ impl ConstantPopulation {
 		tree: Py<PyDatedTree>,
 		population_size: Py<PyReal>,
 	) -> Result<Self> {
-		let intervals = Intervals::new(&tree.get().inner());
+		let intervals = Intervals::new(&tree.get().read());
 		Ok(Self {
 			tree,
 			population_size,
@@ -154,8 +154,8 @@ impl ConstantPopulation {
 
 	pub(crate) fn probability(&self) -> Result<f64> {
 		let mut intervals = self.intervals.lock();
-		let tree = self.tree.get().inner();
-		let pop_size = self.population_size.get().inner().value();
+		let tree = self.tree.get().read();
+		let pop_size = self.population_size.get().read().value();
 
 		intervals.update(&tree);
 		Ok(calculate(
@@ -199,7 +199,7 @@ impl ExponentialGrowth {
 		population_size: Py<PyReal>,
 		growth_rate: Py<PyReal>,
 	) -> Result<Self> {
-		let intervals = Intervals::new(&tree.get().inner());
+		let intervals = Intervals::new(&tree.get().read());
 		Ok(Self {
 			tree,
 			population_size,
@@ -210,9 +210,9 @@ impl ExponentialGrowth {
 
 	pub(crate) fn probability(&self) -> Result<f64> {
 		let mut intervals = self.intervals.lock();
-		let tree = self.tree.get().inner();
-		let pop = self.population_size.get().inner().value();
-		let gr = self.growth_rate.get().inner().value();
+		let tree = self.tree.get().read();
+		let pop = self.population_size.get().read().value();
+		let gr = self.growth_rate.get().read().value();
 
 		intervals.update(&tree);
 

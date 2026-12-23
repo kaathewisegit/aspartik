@@ -67,7 +67,7 @@ impl SubtreeLeap {
 	}
 
 	fn propose(&self, py: Python) -> Result<Proposal> {
-		let tree = &mut *self.tree.get().inner();
+		let tree = &mut *self.tree.get().write();
 
 		let delta: f64 = py_call_method!(
 			py,

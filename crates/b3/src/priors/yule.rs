@@ -22,8 +22,8 @@ impl Yule {
 	}
 
 	pub(crate) fn probability(&self) -> Result<f64> {
-		let tree = self.tree.get().inner();
-		let rate = self.birth_rate.get().inner().value();
+		let tree = self.tree.get().read();
+		let rate = self.birth_rate.get().read().value();
 		let root = tree.root();
 
 		let mut out = f64::from(tree.num_internals()) * rate.ln();

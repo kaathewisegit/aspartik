@@ -15,7 +15,7 @@ pub struct StrictClock {
 
 impl StrictClock {
 	fn update(&mut self, tree: &mut DatedTree) -> Result<()> {
-		if self.rate.get().inner().is_changed() {
+		if self.rate.get().read().is_changed() {
 			self.update_rate();
 			tree.mark_all_edges_updated();
 		}
@@ -24,7 +24,7 @@ impl StrictClock {
 	}
 
 	fn update_rate(&mut self) {
-		self.cached_rate = self.rate.get().inner().value();
+		self.cached_rate = self.rate.get().read().value();
 	}
 
 	fn get_rate(&self) -> f64 {
@@ -52,7 +52,7 @@ impl RelaxedClock {
 		distribution: Py<PyAny>,
 	) -> Result<Self> {
 		let num_categories =
-			rate_categories.get().inner().num_classes() as usize;
+			rate_categories.get().read().num_classes() as usize;
 		let rates = vec![MonotonicF64::from(0.0); num_categories];
 		let out = Self {
 			updated: false.into(),
@@ -66,7 +66,7 @@ impl RelaxedClock {
 
 	fn update_rates(&self, py: Python) -> Result<()> {
 		let num_categories =
-			self.rate_categories.get().inner().num_classes()
+			self.rate_categories.get().read().num_classes()
 				as usize;
 		let step = 1.0 / (num_categories as f64);
 		let mut quantile = step / 2.0;
@@ -105,7 +105,7 @@ impl RelaxedClock {
 			return Ok(());
 		}
 
-		let cats = self.rate_categories.get().inner();
+		let cats = self.rate_categories.get().read();
 		for &i in cats.changed_indices() {
 			tree.mark_edge_updated(i as u32);
 		}
@@ -114,7 +114,7 @@ impl RelaxedClock {
 	}
 
 	fn get_rate(&self, edge: u32) -> f64 {
-		let category = self.rate_categories.get().inner()[edge as usize]
+		let category = self.rate_categories.get().read()[edge as usize]
 			as usize;
 		self.rates[category].load()
 	}
@@ -178,7 +178,7 @@ impl PyClock {
 	#[pyo3(name = "Strict")]
 	#[classmethod]
 	fn strict(_cls: Py<PyType>, rate: Py<PyReal>) -> Self {
-		let cached_rate = rate.get().inner().value();
+		let cached_rate = rate.get().read().value();
 		let strict = StrictClock { rate, cached_rate };
 		let clock = Clock::Strict(strict);
 		Self {
@@ -209,7 +209,7 @@ impl PyClock {
 	#[getter]
 	fn rates(&self) -> Vec<f64> {
 		match &*self.inner() {
-			Clock::Strict(c) => vec![c.rate.get().inner().value()],
+			Clock::Strict(c) => vec![c.rate.get().read().value()],
 			Clock::Relaxed(c) => {
 				c.rates.iter().map(|v| v.load()).collect()
 			}

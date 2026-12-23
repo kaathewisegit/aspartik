@@ -1,6 +1,6 @@
 use anyhow::Result;
 use data::tree::Node;
-use parking_lot::{MappedMutexGuard, MutexGuard};
+use parking_lot::{MappedRwLockWriteGuard, RwLockWriteGuard};
 use pyo3::{ffi::PyObject, prelude::*};
 use verbatim::{DynVerbatimWriter, VerbatimReader};
 
@@ -37,22 +37,28 @@ pub trait Parameter {
 macro_rules! impl_pyparameter_common {
 	($pytype:ty, $type:ty, { $($rest:item)* }) => {
 		impl $pytype {
-			pub fn inner(
+			pub fn read(
 				&self,
-			) -> parking_lot::MutexGuard<'_, $type> {
-				self.inner.lock()
+			) -> parking_lot::RwLockReadGuard<'_, $type> {
+				self.inner.read()
+			}
+
+			pub fn write(
+				&self,
+			) -> parking_lot::RwLockWriteGuard<'_, $type> {
+				self.inner.write()
 			}
 		}
 
 		#[pymethods]
 		impl $pytype {
 			pub fn is_changed(&self) -> bool {
-				self.inner().is_changed()
+				self.read().is_changed()
 			}
 
 			pub fn load(&self, mut bytes: &[u8]) -> Result<()> {
 				let mut reader = VerbatimReader::new(&mut bytes);
-				self.inner().load(&mut reader)
+				self.write().load(&mut reader)
 			}
 
 			pub fn dump(&self) -> Result<Vec<u8>> {
@@ -60,16 +66,16 @@ macro_rules! impl_pyparameter_common {
 
 				let mut out = Vec::new();
 				let mut writer = verbatim::VerbatimWriter::<&mut dyn Write>::new(&mut out);
-				self.inner().dump(&mut writer)?;
+				self.read().dump(&mut writer)?;
 				Ok(out)
 			}
 
 			pub fn accept(&self) {
-				self.inner().accept();
+				self.write().accept();
 			}
 
 			pub fn reject(&self) {
-				self.inner().reject();
+				self.write().reject();
 			}
 
 			$($rest)*
@@ -107,30 +113,30 @@ impl PyParameter {
 		}
 	}
 
-	pub fn as_dyn(&self) -> MappedMutexGuard<'_, dyn Parameter> {
+	pub fn as_dyn(&self) -> MappedRwLockWriteGuard<'_, dyn Parameter> {
 		match self {
 			Self::ClassVector(p) => {
-				MutexGuard::map(p.get().inner(), |m| {
+				RwLockWriteGuard::map(p.get().write(), |m| {
 					m as &mut dyn Parameter
 				})
 			}
 			Self::Real(p) => {
-				MutexGuard::map(p.get().inner(), |m| {
+				RwLockWriteGuard::map(p.get().write(), |m| {
 					m as &mut dyn Parameter
 				})
 			}
 			Self::RealVector(p) => {
-				MutexGuard::map(p.get().inner(), |m| {
+				RwLockWriteGuard::map(p.get().write(), |m| {
 					m as &mut dyn Parameter
 				})
 			}
 			Self::IntVector(p) => {
-				MutexGuard::map(p.get().inner(), |m| {
+				RwLockWriteGuard::map(p.get().write(), |m| {
 					m as &mut dyn Parameter
 				})
 			}
 			Self::DatedTree(p) => {
-				MutexGuard::map(p.get().inner(), |m| {
+				RwLockWriteGuard::map(p.get().write(), |m| {
 					m as &mut dyn Parameter
 				})
 			}

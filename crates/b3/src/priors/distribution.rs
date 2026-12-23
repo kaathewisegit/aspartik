@@ -53,9 +53,9 @@ impl PyDistribution {
 		match &self.param {
 			DistributionParam::Real(param) => Ok(self
 				.distribution
-				.ln_pdf(param.get().inner().value())),
+				.ln_pdf(param.get().read().value())),
 			DistributionParam::Vector(param) => {
-				let vector = param.get().inner();
+				let vector = param.get().read();
 				let mut out = 0.0;
 				for &value in vector.iter() {
 					out += self.distribution.ln_pdf(value);

@@ -1,5 +1,5 @@
 use anyhow::Result;
-use parking_lot::Mutex;
+use parking_lot::RwLock;
 use pyo3::{exceptions::PyIndexError, prelude::*, types::PyType};
 
 use std::{fmt::Write as _, ops::Index, slice::Iter};
@@ -84,7 +84,7 @@ impl Parameter for IntVector {
 
 #[pyclass(name = "IntVector", module = "aspartik.phylo.parameters", frozen)]
 pub struct PyIntVector {
-	inner: Mutex<IntVector>,
+	inner: RwLock<IntVector>,
 }
 
 impl_pyparameter_common!(PyIntVector, IntVector, {
@@ -92,19 +92,19 @@ impl_pyparameter_common!(PyIntVector, IntVector, {
 	#[pyo3(signature = (*values))]
 	fn new(values: Vec<i64>) -> Result<Self> {
 		Ok(Self {
-			inner: Mutex::new(IntVector::new(values)),
+			inner: RwLock::new(IntVector::new(values)),
 		})
 	}
 
 	#[classmethod]
 	fn repeat(_cls: Py<PyType>, value: i64, length: usize) -> Result<Self> {
 		Ok(Self {
-			inner: Mutex::new(IntVector::new(vec![value; length])),
+			inner: RwLock::new(IntVector::new(vec![value; length])),
 		})
 	}
 
 	fn is_bound(&self, lower: Option<i64>, upper: Option<i64>) -> bool {
-		let this = &*self.inner();
+		let this = &*self.read();
 		let mut out = true;
 		if let Some(lower) = lower {
 			out = this.values.iter().all(|&v| v >= lower);
@@ -116,11 +116,11 @@ impl_pyparameter_common!(PyIntVector, IntVector, {
 	}
 
 	fn __len__(&self) -> usize {
-		self.inner().len()
+		self.read().len()
 	}
 
 	fn __getitem__(&self, index: usize) -> PyResult<i64> {
-		let inner = &*self.inner();
+		let inner = &*self.read();
 		if index >= inner.len() {
 			py_bail!(PyIndexError, "Index out of bounds")
 		}
@@ -129,12 +129,12 @@ impl_pyparameter_common!(PyIntVector, IntVector, {
 	}
 
 	fn __setitem__(&self, index: usize, value: i64) {
-		self.inner().set(index, value);
+		self.write().set(index, value);
 	}
 
 	fn __repr__(&self) -> Result<String> {
 		let mut out = String::from("RealVector(");
-		let inner = self.inner();
+		let inner = self.read();
 		for i in 0..inner.len() {
 			write!(out, "{}", inner[i])?;
 			if i != inner.len() - 1 {

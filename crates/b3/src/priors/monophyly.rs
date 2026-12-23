@@ -36,7 +36,7 @@ impl Monophyly {
 	}
 
 	pub(crate) fn probability(&self) -> Result<f64> {
-		let tree = &*self.tree.get().inner();
+		let tree = &*self.tree.get().read();
 		let num_leaves = self.leaves.len();
 
 		let mut mrca = tree.mrca(*self.leaves[0], *self.leaves[1]);

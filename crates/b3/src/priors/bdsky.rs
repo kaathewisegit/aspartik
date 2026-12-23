@@ -155,7 +155,7 @@ impl BirthDeathSkyline {
 		origin: Option<Py<PyReal>>,
 		interval_times: Option<Py<PyReal>>,
 	) -> Result<Self> {
-		let size = reproductive_number.get().inner().len();
+		let size = reproductive_number.get().read().len();
 		ensure!(size >= 2, "Expected at least two skyline intervals");
 
 		Ok(Self {
@@ -171,19 +171,18 @@ impl BirthDeathSkyline {
 
 	pub(crate) fn probability(&self) -> Result<f64> {
 		let s = &mut *self.scratch.lock();
-		let tree = self.tree.get().inner();
+		let tree = self.tree.get().read();
 		let become_uninfectious_rate =
-			self.become_uninfectious_rate.get().inner().value();
-		let reproductive_number =
-			self.reproductive_number.get().inner();
+			self.become_uninfectious_rate.get().read().value();
+		let reproductive_number = self.reproductive_number.get().read();
 		let sampling_proportion =
-			self.sampling_proportion.get().inner().value();
+			self.sampling_proportion.get().read().value();
 		let origin =
-			self.origin.as_ref().map(|o| o.get().inner().value());
+			self.origin.as_ref().map(|o| o.get().read().value());
 		let interval_times = self
 			.interval_times
 			.as_ref()
-			.map(|it| it.get().inner().value());
+			.map(|it| it.get().read().value());
 
 		let root_height = tree.height_of(*tree.root());
 

@@ -1,5 +1,5 @@
 use anyhow::Result;
-use parking_lot::Mutex;
+use parking_lot::RwLock;
 use pyo3::{exceptions::PyIndexError, prelude::*, types::PyType};
 
 use std::{fmt::Write as _, ops::Index, slice::Iter};
@@ -84,7 +84,7 @@ impl Parameter for RealVector {
 
 #[pyclass(name = "RealVector", module = "aspartik.phylo.parameters", frozen)]
 pub struct PyRealVector {
-	inner: Mutex<RealVector>,
+	inner: RwLock<RealVector>,
 }
 
 impl_pyparameter_common!(PyRealVector, RealVector, {
@@ -92,29 +92,32 @@ impl_pyparameter_common!(PyRealVector, RealVector, {
 	#[pyo3(signature = (*values))]
 	fn new(values: Vec<f64>) -> Result<Self> {
 		Ok(Self {
-			inner: Mutex::new(RealVector::new(values)),
+			inner: RwLock::new(RealVector::new(values)),
 		})
 	}
 
 	#[classmethod]
 	fn repeat(_cls: Py<PyType>, value: f64, length: usize) -> Result<Self> {
 		Ok(Self {
-			inner: Mutex::new(RealVector::new(vec![value; length])),
+			inner: RwLock::new(RealVector::new(vec![
+				value;
+				length
+			])),
 		})
 	}
 
 	fn is_bound(&self, lower: f64, upper: f64) -> bool {
-		let this = &*self.inner();
+		let this = &*self.read();
 		this.values.iter().all(|&v| v >= lower)
 			&& this.values.iter().all(|&v| v < upper)
 	}
 
 	fn __len__(&self) -> usize {
-		self.inner().len()
+		self.read().len()
 	}
 
 	fn __getitem__(&self, index: usize) -> PyResult<f64> {
-		let inner = &*self.inner();
+		let inner = &*self.read();
 		if index >= inner.len() {
 			py_bail!(PyIndexError, "Index out of bounds")
 		}
@@ -123,12 +126,12 @@ impl_pyparameter_common!(PyRealVector, RealVector, {
 	}
 
 	fn __setitem__(&self, index: usize, value: f64) {
-		self.inner().set(index, value);
+		self.write().set(index, value);
 	}
 
 	fn __repr__(&self) -> Result<String> {
 		let mut out = String::from("RealVector(");
-		let inner = self.inner();
+		let inner = self.read();
 		for i in 0..inner.len() {
 			write!(out, "{}", inner[i])?;
 			if i != inner.len() - 1 {
@@ -140,7 +143,7 @@ impl_pyparameter_common!(PyRealVector, RealVector, {
 	}
 
 	fn __eq__(&self, other: Vec<f64>) -> bool {
-		let inner = self.inner();
+		let inner = self.read();
 		if inner.len() != other.len() {
 			return false;
 		}

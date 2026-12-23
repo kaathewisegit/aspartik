@@ -1,7 +1,7 @@
 use anyhow::{Context, Result, bail, ensure};
 use bytemuck::cast_slice;
 use computare_buffer::Buffer;
-use parking_lot::Mutex;
+use parking_lot::RwLock;
 use picoarrow::array::{Array, ArrayUtf8, Nullable};
 use pyo3::{
 	buffer::PyBuffer, exceptions::PyValueError, prelude::*, types::PyAny,
@@ -1086,7 +1086,7 @@ impl NodesIter {
 /// - Epoch-versioning means that the changes made to the tree can be rolled
 ///   back or accepted via the `accept` and `reject` methods.
 pub struct PyDatedTree {
-	inner: Mutex<DatedTree>,
+	inner: RwLock<DatedTree>,
 }
 
 impl_pyparameter_common!(PyDatedTree, DatedTree, {
@@ -1094,7 +1094,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	fn new(names: PyTaxonSet, rng: Py<PyRng>) -> Result<Self> {
 		let tree = DatedTree::new(names.0, &mut rng.get().inner())?;
 		let tree = Self {
-			inner: Mutex::new(tree),
+			inner: RwLock::new(tree),
 		};
 		Ok(tree)
 	}
@@ -1107,7 +1107,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	///
 	/// [wiki]: https://en.wikipedia.org/wiki/Pr%C3%BCfer_sequence
 	fn set_random_edges(&self, rng: Py<PyRng>) {
-		self.inner().set_random_edges(&mut rng.get().inner());
+		self.write().set_random_edges(&mut rng.get().inner());
 	}
 
 	/// Randomizes the heights of internal nodes
@@ -1116,12 +1116,12 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	/// `diff` and `2 * diff` plus the height of the highest of its
 	/// children.
 	fn set_random_heights(&self, diff: f64, rng: Py<PyRng>) {
-		self.inner()
+		self.write()
 			.set_random_heights(diff, &mut rng.get().inner());
 	}
 
 	fn load_newick(&self, newick: &PyTreeBuilder) -> Result<()> {
-		self.inner().load_newick(&newick.inner())
+		self.write().load_newick(&newick.inner())
 	}
 
 	fn load_parts(
@@ -1133,7 +1133,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		let parents = parents.to_vec(py)?;
 		let heights = heights.to_vec(py)?;
 
-		let mut inner = self.inner();
+		let mut inner = self.write();
 		inner.load_parents(&parents)?;
 		inner.load_heights(&heights);
 
@@ -1146,7 +1146,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	/// `Leaf(0)`, the second one is `Leaf(1)`, and so on.
 	#[getter]
 	fn names(&self) -> PyTaxonSet {
-		PyTaxonSet(self.inner().names().clone())
+		PyTaxonSet(self.read().names().clone())
 	}
 
 	/// Multiplies the heights of all internal nodes by `scale`
@@ -1156,7 +1156,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	/// Throws a `RuntimeError` if any of the internal nodes would be moved
 	/// below either of its children.
 	fn scale(&self, scale: f64) -> Result<u32> {
-		self.inner().scale(scale)
+		self.write().scale(scale)
 	}
 
 	fn replace_child(
@@ -1165,16 +1165,16 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		old_child: Node,
 		new_child: Node,
 	) -> Result<()> {
-		self.inner().replace_child(parent, old_child, new_child)
+		self.write().replace_child(parent, old_child, new_child)
 	}
 
 	fn spr(&self, node: Node, other: Node) -> Result<()> {
-		self.inner().spr(node, other)
+		self.write().spr(node, other)
 	}
 
 	/// Sets the height of `node` to `height`
 	fn set_height(&self, node: Node, height: f64) -> Result<()> {
-		self.inner().set_height(node, height);
+		self.write().set_height(node, height);
 		Ok(())
 	}
 
@@ -1185,7 +1185,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	/// root one.  So, operators which change the root of the tree have to
 	/// update it manually.
 	fn set_root(&self, node: Internal) -> Result<()> {
-		self.inner().set_root(node);
+		self.write().set_root(node);
 		Ok(())
 	}
 
@@ -1196,41 +1196,41 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	/// switch polarity (left child becomes the right child and visa
 	/// versa).
 	fn swap_parents(&self, a: Node, b: Node) -> Result<()> {
-		self.inner().swap_parents(a, b)
+		self.write().swap_parents(a, b)
 	}
 
 	/// Total number of nodes in the tree
 	#[getter]
 	pub fn num_nodes(&self) -> u32 {
-		self.inner().num_nodes()
+		self.read().num_nodes()
 	}
 
 	/// Number of internal nodes (those with children)
 	#[getter]
 	pub fn num_internals(&self) -> u32 {
-		self.inner().num_internals()
+		self.read().num_internals()
 	}
 
 	/// Number of leaf nodes
 	#[getter]
 	fn num_leaves(&self) -> u32 {
-		self.inner().num_leaves()
+		self.read().num_leaves()
 	}
 
 	/// Total number of edges
 	#[getter]
 	pub fn num_edges(&self) -> u32 {
-		self.inner().num_edges()
+		self.read().num_edges()
 	}
 
 	/// Returns `True` if the node is internal
 	fn is_internal(&self, node: Node) -> Result<bool> {
-		Ok(self.inner().is_internal(node))
+		Ok(self.read().is_internal(node))
 	}
 
 	/// Returns `True` if the node is a leaf
 	fn is_leaf(&self, node: Node) -> Result<bool> {
-		Ok(self.inner().is_leaf(node))
+		Ok(self.read().is_leaf(node))
 	}
 
 	/// Returns the root node of the tree
@@ -1240,14 +1240,14 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	/// hasn't been edited.
 	#[getter]
 	pub fn root(&self) -> Internal {
-		self.inner().root()
+		self.read().root()
 	}
 
 	/// Returns the height of `node`
 	///
 	/// Height here means node's age in some unlabeled units.
 	fn height_of(&self, node: Node) -> Result<f64> {
-		Ok(self.inner().height_of(node))
+		Ok(self.read().height_of(node))
 	}
 
 	/// Returns a tuple of the left and right children of `node`
@@ -1260,7 +1260,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		py: Python<'py>,
 		node: Internal,
 	) -> Result<(Bound<'py, PyAny>, Bound<'py, PyAny>)> {
-		let [left, right] = self.inner().children_of(node);
+		let [left, right] = self.read().children_of(node);
 
 		let (left, right) = (
 			left.into_pyobject(py, self.num_leaves())?,
@@ -1279,14 +1279,14 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		parent: Internal,
 		child: Node,
 	) -> Result<Bound<'py, PyAny>> {
-		let inner = self.inner();
+		let inner = self.read();
 		inner.other_child(parent, child)
 			.and_then(|n| n.into_pyobject(py, inner.num_leaves()))
 	}
 
 	/// Returns the index of an edge from `child` to its parent
 	fn edge_index(&self, child: Node) -> u32 {
-		self.inner().edge_index(child)
+		self.read().edge_index(child)
 	}
 
 	/// Returns the length of `edge`
@@ -1294,7 +1294,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	/// The length is the distance between the parent and the child nodes
 	/// of that edge
 	fn edge_length(&self, edge: u32) -> f64 {
-		self.inner().edge_length(edge)
+		self.read().edge_length(edge)
 	}
 
 	/// Returns the `(child, parent)` tuple corresponding to an edge
@@ -1303,7 +1303,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		py: Python<'py>,
 		edge: u32,
 	) -> Result<(Bound<'py, PyAny>, Internal)> {
-		let inner = self.inner();
+		let inner = self.read();
 		let (node, internal) = inner.edge_nodes(edge);
 		let node = node.into_pyobject(py, inner.num_leaves())?;
 
@@ -1312,26 +1312,26 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 
 	/// Returns the parent of `node`, or `None` for the root node
 	fn parent_of(&self, node: Node) -> Result<Option<Internal>> {
-		Ok(self.inner().parent_of(node))
+		Ok(self.read().parent_of(node))
 	}
 
 	fn depth(&self, node: Node) -> u32 {
-		self.inner().depth(node)
+		self.read().depth(node)
 	}
 
 	/// The most recent common ancestor of `a` and `b`
 	fn mrca(&self, a: Node, b: Node) -> Node {
-		self.inner().mrca(a, b)
+		self.read().mrca(a, b)
 	}
 
 	/// Returns `True` if both children of this node are also internal
 	fn is_grandparent(&self, node: Internal) -> bool {
-		self.inner().is_grandparent(node)
+		self.read().is_grandparent(node)
 	}
 
 	/// Number of nodes for whom `is_grandparent` returns `True`
 	fn num_grandparents(&self) -> usize {
-		self.inner().num_grandparents()
+		self.read().num_grandparents()
 	}
 
 	/// An iterator over all of trees nodes
@@ -1347,13 +1347,13 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 
 	/// Returns an iterator over internal nodes.
 	fn internals(&self) -> InternalsIter {
-		let inner = self.inner();
+		let inner = self.read();
 		InternalsIter::new(inner.num_leaves(), inner.num_nodes())
 	}
 
 	/// Returns an iterator over all leaves.
 	fn leaves(&self) -> LeavesIter {
-		let inner = self.inner();
+		let inner = self.read();
 		LeavesIter::new(0, inner.num_leaves())
 	}
 
@@ -1363,7 +1363,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		py: Python<'py>,
 		rng: &PyRng,
 	) -> Result<Bound<'py, PyAny>> {
-		let node = self.inner().random_node(&mut rng.inner());
+		let node = self.read().random_node(&mut rng.inner());
 		node.into_pyobject(py, self.num_leaves())
 	}
 
@@ -1374,7 +1374,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		rng: &PyRng,
 	) -> Result<(Py<PyAny>, Internal)> {
 		let (node, parent) =
-			self.inner().random_nonroot_node(&mut rng.inner());
+			self.read().random_nonroot_node(&mut rng.inner());
 
 		let node = node.into_pyobject(py, self.num_leaves())?;
 
@@ -1383,27 +1383,27 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 
 	/// Samples a random internal node
 	fn random_internal(&self, rng: &PyRng) -> Internal {
-		self.inner().random_internal(&mut rng.inner())
+		self.read().random_internal(&mut rng.inner())
 	}
 
 	/// Samples a random non-root internal node
 	fn random_nonroot_internal(&self, rng: &PyRng) -> (Internal, Internal) {
-		self.inner().random_nonroot_internal(&mut rng.inner())
+		self.read().random_nonroot_internal(&mut rng.inner())
 	}
 
 	/// Gets a named leaf or `None` if the name is not found
 	fn leaf_by_name(&self, name: &str) -> Option<Leaf> {
-		self.inner().leaf_by_name(name)
+		self.read().leaf_by_name(name)
 	}
 
 	/// The total length of all tree edges
 	fn total_length(&self) -> f64 {
-		self.inner().total_length()
+		self.read().total_length()
 	}
 
 	/// Returns true if any of the leaves have a non-0 height
 	fn has_dated_tips(&self) -> bool {
-		self.inner().has_dated_tips()
+		self.read().has_dated_tips()
 	}
 
 	/// Throws an exception if a tree is malformed
@@ -1418,7 +1418,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	/// - The tree is a tree, meaning that topologically it has no cycles
 	///   and is connected.
 	fn validate(&self) -> Result<()> {
-		self.inner().validate()
+		self.read().validate()
 	}
 
 	#[pyo3(signature = (clock = None))]
@@ -1426,19 +1426,19 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		if let Some(clock) = clock {
 			let clock = clock.get().inner();
 			PyBinaryTree::from(
-				self.inner().to_binary(false, &|edge| {
+				self.read().to_binary(false, &|edge| {
 					clock.get_rate(edge)
 				}),
 			)
 		} else {
 			PyBinaryTree::from(
-				self.inner().to_binary(false, &|_| 1.0),
+				self.read().to_binary(false, &|_| 1.0),
 			)
 		}
 	}
 
 	fn ola(&self) -> Vec<i32> {
-		self.inner().ola()
+		self.read().ola()
 	}
 
 	/// Sorted heights of internal nodes
@@ -1446,6 +1446,6 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	/// This method is inefficient and should only be used for post-run
 	/// analysis.
 	fn internal_heights(&self) -> Vec<f64> {
-		self.inner().internal_heights()
+		self.read().internal_heights()
 	}
 });

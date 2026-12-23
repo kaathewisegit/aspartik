@@ -64,7 +64,7 @@ impl GammaLikelihood {
 		}
 
 		let mut categories = EpochBuf::repeat(0.0, num_categories);
-		update_categories(&alpha.get().inner(), &mut categories);
+		update_categories(&alpha.get().read(), &mut categories);
 
 		let pool = ThreadPool::try_spawn(num_categories)?;
 
@@ -86,7 +86,7 @@ impl GammaLikelihood {
 			last: f64::NAN.into(),
 			launched_update: false.into(),
 		};
-		out.tree.get().inner().mark_all_edges_updated();
+		out.tree.get().write().mark_all_edges_updated();
 		out.likelihood()?;
 		// likelihood sets `last` and accept updates the cache, so
 		// neither cache nor last will be NaN.
@@ -95,11 +95,11 @@ impl GammaLikelihood {
 	}
 
 	pub fn likelihood(&self) -> Result<f64> {
-		let mut tree = self.tree.get().inner();
+		let mut tree = self.tree.get().write();
 		let mut transitions = self.transitions.lock();
 		let mut clock = self.clock.get().inner();
 		let mut substitution = self.substitution.lock();
-		let alpha = self.alpha.get().inner();
+		let alpha = self.alpha.get().read();
 
 		clock.update(&mut tree)?;
 
