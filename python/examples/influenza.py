@@ -16,7 +16,6 @@ from aspartik.b3.operators import (
     UpDown,
 )
 from aspartik.b3.priors import (
-    Bound,
     Distribution,
     ExponentialGrowth,
     SymmetricDirichlet,
@@ -63,10 +62,6 @@ priors = [
     Distribution(population_size, Gamma(0.001, 1000.0)),
     Distribution(growth_rate, Laplace(0, 100)),
     ExponentialGrowth(tree, population_size, growth_rate),
-    Bound(population_size),
-    Bound(clock_rate),
-    Bound(frequencies),
-    Bound(rates),
     SymmetricDirichlet(frequencies, 1),
     SymmetricDirichlet(rates, 6),
 ]

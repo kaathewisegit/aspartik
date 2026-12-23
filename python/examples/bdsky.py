@@ -16,7 +16,6 @@ from aspartik.b3.operators import (
 )
 from aspartik.b3.priors import (
     BirthDeathSkyline,
-    Bound,
     Distribution,
     SymmetricDirichlet,
 )
@@ -55,8 +54,6 @@ priors = [
     Distribution(become_uninfectious_rate, LogNormal(0, 1)),
     Distribution(reproductive_number, LogNormal(0, 1)),
     Distribution(sampling_proportion, Beta(1, 1)),
-    Bound(frequencies),
-    Bound(rates),
     SymmetricDirichlet(frequencies, 1),
     SymmetricDirichlet(rates, 6),
 ]

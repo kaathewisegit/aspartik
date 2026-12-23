@@ -16,7 +16,6 @@ from aspartik.b3.operators import (
 )
 from aspartik.b3.priors import (
     BayesianSkyline,
-    Bound,
     BoundInt,
     MarkovChainDistribution,
     SymmetricDirichlet,
@@ -49,10 +48,7 @@ rates = RealVector.repeat(1, 6)
 priors = [
     MarkovChainDistribution(population_sizes),
     BayesianSkyline(tree, population_sizes, group_sizes),
-    Bound(population_sizes),
     BoundInt(group_sizes),
-    Bound(frequencies),
-    Bound(rates),
     SymmetricDirichlet(frequencies, 1),
     SymmetricDirichlet(rates, 6),
 ]

@@ -12,7 +12,6 @@ from aspartik.b3.operators import (
 from aspartik.b3.optimizers import LinearOptimizer
 from aspartik.b3.priors import (
     BICEPS,
-    Bound,
     Distribution,
     SymmetricDirichlet,
 )
@@ -57,9 +56,6 @@ rates = RealVector.repeat(1, 6)
 priors = [
     Distribution(clock_rate, Laplace(0, 0.5)),
     BICEPS(tree, population_shape, population_mean),
-    Bound(clock_rate),
-    Bound(frequencies),
-    Bound(rates),
     SymmetricDirichlet(frequencies, 1),
     SymmetricDirichlet(rates, 6),
 ]

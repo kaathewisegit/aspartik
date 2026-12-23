@@ -35,6 +35,11 @@ class DeltaExchange(Operator, TunableOperator):
     """
     weight: float = 1
 
+    keep_positive: bool = True
+    """
+    If `True`, aborts proposals which would make one of the values negative
+    """
+
     _tuning: float = field(init=False, default=0.75)
 
     def __post_init__(self):
@@ -53,6 +58,9 @@ class DeltaExchange(Operator, TunableOperator):
 
         self.param[dim_1] -= delta
         self.param[dim_2] += delta
+
+        if self.keep_positive and (self.param[dim_1] <= 0 or self.param[dim_2] <= 0):
+            return Proposal.Abort()
 
         # The move is symmetrical, so the Hastings ratio is 0
         return Proposal.Hastings(0)

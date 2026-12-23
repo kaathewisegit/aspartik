@@ -17,7 +17,7 @@ from aspartik.b3.operators import (
     UpDown,
 )
 from aspartik.b3.optimizers import LinearOptimizer
-from aspartik.b3.priors import Bound, Distribution, ExponentialGrowth
+from aspartik.b3.priors import Distribution, ExponentialGrowth
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
 from aspartik.distributions import Gamma, Laplace, LogNormal, Normal, Uniform
@@ -57,10 +57,6 @@ clock_rate = Real(0.001)
 frequencies = RealVector.repeat(0.25, 4)
 
 priors = [
-    Bound(kappa),
-    Bound(population_size),
-    Bound(clock_rate),
-    Bound(frequencies),
     Distribution(kappa, LogNormal(1.0, 1.25)),
     Distribution(clock_rate, Laplace(0, 0.5)),
     Distribution(population_size, Gamma(0.001, 1000.0)),
@@ -106,11 +102,11 @@ callbacks = [
             "clock_rate": clock_rate,
             "frequencies": frequencies,
             "tree": tree,
-            "prior/kappa": priors[4],
-            "prior/clock_rate": priors[5],
-            "prior/population_size": priors[6],
-            "prior/growth_rate": priors[7],
-            "prior/coalescent": priors[8],
+            "prior/kappa": priors[0],
+            "prior/clock_rate": priors[1],
+            "prior/population_size": priors[2],
+            "prior/growth_rate": priors[3],
+            "prior/coalescent": priors[4],
         },
         path="target/respiratory.trace",
         every=1_000,

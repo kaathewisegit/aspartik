@@ -12,7 +12,7 @@ from aspartik.b3.operators import (
     SubtreeLeap,
 )
 from aspartik.b3.optimizers import LinearOptimizer
-from aspartik.b3.priors import Bound, Distribution, Monophyly, SymmetricDirichlet
+from aspartik.b3.priors import Distribution, Monophyly, SymmetricDirichlet
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
 from aspartik.distributions import Exponential, Laplace, LogNormal, Normal, Uniform
@@ -44,8 +44,6 @@ priors = [
     # Clupeocephala: everyone else
     Monophyly(tree, list(tree.leaves())[3:]),
     #
-    *(Bound(freqs) for freqs in frequencies),
-    *(Bound(rate) for rate in rates),
     *(SymmetricDirichlet(rate, 6) for rate in rates),
     *(SymmetricDirichlet(freqs, 1) for freqs in frequencies),
     *(
@@ -90,19 +88,19 @@ callbacks = [
     TraceWriter(
         {
             **{
-                f"clock_categories:{i}": clock_cats
+                f"clock_categories/{i}": clock_cats
                 for i, clock_cats in enumerate(clock_categories)
             },
             **{
-                f"clock_location:{i}": clock_location
+                f"clock_location/{i}": clock_location
                 for i, clock_location in enumerate(clock_locations)
             },
             **{
-                f"clock_scale:{i}": clock_scale
+                f"clock_scale/{i}": clock_scale
                 for i, clock_scale in enumerate(clock_scales)
             },
-            **{f"rates:{i}": rate for i, rate in enumerate(rates)},
-            **{f"frequencies:{i}": freqs for i, freqs in enumerate(frequencies)},
+            **{f"rates/{i}": rate for i, rate in enumerate(rates)},
+            **{f"frequencies/{i}": freqs for i, freqs in enumerate(frequencies)},
             "heterotachy": likelihood,
             "tree": tree,
             "prior/root": priors[0],

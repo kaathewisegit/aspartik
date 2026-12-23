@@ -59,10 +59,6 @@ priors = [
     Distribution(growth_rate, Laplace(0, 100)),
     ExponentialGrowth(tree, population_size, growth_rate),
     Bound(alpha, lower=0.1, upper=100),
-    Bound(population_size),
-    Bound(clock_rate),
-    Bound(frequencies),
-    Bound(rates),
     SymmetricDirichlet(frequencies, 1),
     SymmetricDirichlet(rates, 6),
 ]

@@ -9,7 +9,7 @@ from aspartik.b3.operators import (
     SubtreeLeap,
 )
 from aspartik.b3.optimizers import LinearOptimizer
-from aspartik.b3.priors import Bound, Distribution, Monophyly, SymmetricDirichlet
+from aspartik.b3.priors import Distribution, Monophyly, SymmetricDirichlet
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
 from aspartik.distributions import Exponential, LogNormal, Normal, Uniform
@@ -41,8 +41,6 @@ priors = [
     #
     SymmetricDirichlet(frequencies, 1),
     SymmetricDirichlet(rates, 6),
-    Bound(frequencies),
-    Bound(rates),
     Distribution(clock_mean, Normal(0, 3)),
     Distribution(clock_scale, Exponential(3)),
 ]
