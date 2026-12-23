@@ -11,9 +11,7 @@ from ._util import assert_two_internals
 class NodeSlide(Operator):
     """Slides the age of a random internal node between its parent and children
 
-    This operator is similar to BEAST2's `EpochFlexOperator`: it will only
-    affect the age of the selected node without altering the tree topology (a
-    node cannot slide above its parent).
+    This operator is analogous to BEAST's `UniformNodeHeightOperator`.
     """
 
     tree: DatedTree

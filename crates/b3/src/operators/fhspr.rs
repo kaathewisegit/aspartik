@@ -14,6 +14,9 @@ use rng::PyRng;
 /// random edge whose height overlaps with the height of `i_parent`.  `i_parent`
 /// is spliced into the middle of this edge.
 ///
+/// This operator is analogous to BEAST's
+/// `FixedHeightSubtreePruneRegraftOperator`.
+///
 /// [l]: https://alexeidrummond.org/assets/publications/2008-hoehna-evalution.pdf
 #[derive(Debug)]
 #[pyclass(module = "aspartik.b3.operators", frozen)]

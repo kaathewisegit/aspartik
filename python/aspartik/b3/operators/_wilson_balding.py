@@ -14,6 +14,8 @@ class WilsonBalding(Operator):
     Introduced in [this paper][paper], it picks a random subtree and inserts it
     in-between two other nodes.
 
+    This operator is re-implementation of BEAST's `WilsonBalding`.
+
     [paper]: https://doi.org/10.1093/genetics/161.3.1307
     """
 

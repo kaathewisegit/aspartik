@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from aspartik.b3 import MCMC, Callback
-from aspartik.b3.operators import NarrowExchange, SubtreeLeap, TreeScale
+from aspartik.b3.operators import Beast2NarrowExchange, SubtreeLeap, TreeScale
 from aspartik.data import DNANucleotide, TaxonSet
 from aspartik.data.msa import MSA
 from aspartik.distributions import Uniform
@@ -90,7 +90,7 @@ def run(seed: int, make: Callable[[MSA, DatedTree, int], Likelihood], scale_ln: 
         priors=[],
         operators=[
             TreeScale(tree, rng),
-            NarrowExchange(tree, rng),
+            Beast2NarrowExchange(tree, rng),
             SubtreeLeap(tree, Uniform(0, 1), rng, weight=1),
         ],
         likelihood=make(msa, tree, scale_ln),

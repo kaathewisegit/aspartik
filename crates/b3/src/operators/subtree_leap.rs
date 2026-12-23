@@ -17,6 +17,8 @@ use util::{atomic::MonotonicF64, py_call_method};
 /// delta is negative or up and down if it's positive).  One of those edges is
 /// randomly selected and the node is spliced into it.  If the delta is above
 /// the root, the node will become the new root.
+///
+/// This operator is analogous to BEAST's `SubtreeLeapOperator`.
 #[derive(Debug)]
 #[pyclass(module = "aspartik.b3.operators", frozen)]
 pub struct SubtreeLeap {

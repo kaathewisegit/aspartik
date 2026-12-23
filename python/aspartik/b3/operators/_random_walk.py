@@ -19,8 +19,12 @@ class RandomWalk(Operator, TunableOperator):
     The delta is sampled uniformly from `[0, window)` and is negated half of
     the time.
 
-    This parameter doesn't have bounds.  Use the `Bound` prior to restrict
-    parameter values.
+    `lower` and `upper` can be used to control the values of the parameter.
+    Currently the only strategy to deal with them is `reflect`, which flips the
+    delta which would've went outside of the boundaries.
+
+    This operator is analogous to BEAST's `RandomWalkOperator` and BEAST 2's
+    `RealRandomWalkOperator`.
     """
 
     param: Real

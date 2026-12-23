@@ -10,7 +10,7 @@ from ._util import assert_two_internals
 
 
 @dataclass(slots=True)
-class NarrowExchange(Operator):
+class Beast2NarrowExchange(Operator):
     """Exchanges the parents of two neighbouring nodes
 
     This operator is analogous to BEAST2's `Exchange` operator with `isNarrow`
@@ -72,7 +72,7 @@ class NarrowExchange(Operator):
 
 
 @dataclass(slots=True)
-class WideExchange(Operator):
+class Beast2WideExchange(Operator):
     """Exchanges the parent of two random nodes
 
     This operator is analogous to BEAST2's `Exchange` operator with `isNarrow`

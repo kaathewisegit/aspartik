@@ -13,10 +13,10 @@ from ._random_walk import RandomWalk as RandomWalk
 from ._root import RootSlide as RootSlide
 from ._subtree_slide import SubtreeSlide as SubtreeSlide
 from ._tree_exchange import (
+    Beast2NarrowExchange as Beast2NarrowExchange,
+    Beast2WideExchange as Beast2WideExchange,
     BeastNarrowExchange as BeastNarrowExchange,
     BeastWideExchange as BeastWideExchange,
-    NarrowExchange as NarrowExchange,
-    WideExchange as WideExchange,
 )
 from ._tree_scale import TreeScale as TreeScale
 from ._updown import UpDown as UpDown

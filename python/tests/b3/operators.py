@@ -1,21 +1,21 @@
 from utils import check_tree_operator
 
 from aspartik.b3.operators import (
+    Beast2NarrowExchange,
+    Beast2WideExchange,
     FixedHeightSPR,
-    NarrowExchange,
     NodeSlide,
     TreeScale,
-    WideExchange,
     WilsonBalding,
 )
 
 
 def test_narrow_exchange(rng):
-    check_tree_operator(lambda tree: NarrowExchange(tree, rng))
+    check_tree_operator(lambda tree: Beast2NarrowExchange(tree, rng))
 
 
 def test_wide_exchange(rng):
-    check_tree_operator(lambda tree: WideExchange(tree, rng))
+    check_tree_operator(lambda tree: Beast2WideExchange(tree, rng))
 
 
 def test_wilson_balding(rng):

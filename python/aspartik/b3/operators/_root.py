@@ -10,11 +10,10 @@ from .. import Operator, Proposal, TunableOperator
 @dataclass(slots=True)
 class RootSlide(Operator, TunableOperator):
     """
-    Scales the height of the root node
+    Scales the distance from root to it's closest child.
 
-    The height will be scaled by a factor drawn uniformly between `factor` and
-    `1 / factor`.  If the move will put the root below one of its children
-    the operation gets rejected.
+    This is a specialized operator for moves for which BEAST uses
+    `ScaleOperator` applied to `tree.rootHeight`.
     """
 
     tree: DatedTree
@@ -35,9 +34,9 @@ class RootSlide(Operator, TunableOperator):
         old_height = tree.height_of(root)
 
         left, right = tree.children_of(root)
-        lower_height = max(tree.height_of(left), tree.height_of(right))
+        max_height = max(tree.height_of(left), tree.height_of(right))
 
-        new_height = (old_height - lower_height) * scale + lower_height
+        new_height = (old_height - max_height) * scale + max_height
 
         tree.set_height(root, new_height)
 

@@ -15,6 +15,9 @@ class UpDown(Operator, TunableOperator):
     The scaling factor is drawn uniformly between `factor` and `1 / factor`, so
     it can be both more and less than 1.  Thus `up` can sometimes be scaled
     down (and so `down` would be scaled up on those steps).
+
+    This operator is analogous to BEAST's UpDownOperator, except it only works
+    on parameters of type `Real` and `DatedTree`.
     """
 
     up: Real | DatedTree
