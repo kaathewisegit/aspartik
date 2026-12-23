@@ -22,7 +22,7 @@ from aspartik.b3.priors import (
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.b3.utils.skyline import plot_skyline_birthdeath
 from aspartik.data.msa import MSA
-from aspartik.distributions import Beta, LogNormal, Normal, Uniform
+from aspartik.distributions import Beta, LogNormal, Normal
 from aspartik.phylo import Calculator, Clock
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, Real, RealVector
@@ -59,14 +59,14 @@ priors = [
 ]
 
 operators = [
-    ScaleReal(origin, Uniform(0, 1), rng, weight=5),
-    ScaleReal(become_uninfectious_rate, Uniform(0, 1), rng, weight=2),
-    ScaleRealVector(reproductive_number, Uniform(0, 1), rng, weight=10),
-    ScaleReal(sampling_proportion, Uniform(0, 1), rng, weight=10),
+    ScaleReal(origin, rng, weight=5),
+    ScaleReal(become_uninfectious_rate, rng, weight=2),
+    ScaleRealVector(reproductive_number, rng, weight=10),
+    ScaleReal(sampling_proportion, rng, weight=10),
     #
     SubtreeLeap(tree, Normal(0, 1), rng, weight=50),
     FixedHeightSPR(tree, rng, weight=5),
-    RootSlide(tree, Uniform(0, 1), rng, weight=5),
+    RootSlide(tree, rng, weight=5),
     DeltaExchange(frequencies, rng, weight=3),
     DeltaExchange(rates, rng, 1.0, weight=1),
 ]

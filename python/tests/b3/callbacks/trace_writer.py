@@ -8,7 +8,6 @@ from aspartik.b3.callbacks import TraceWriter
 from aspartik.b3.operators import NarrowExchange, TreeScale
 from aspartik.data import DNANucleotide, TaxonSet
 from aspartik.data.msa import MSA
-from aspartik.distributions import Uniform
 from aspartik.phylo import Calculator, Clock
 from aspartik.phylo.likelihoods import (
     CompoundLikelihood,
@@ -115,7 +114,7 @@ def test_state_likelihood(rng: RNG, tmp_path, scale_ln: int):
     )
     mcmc = MCMC(
         priors=[],
-        operators=[TreeScale(tree, Uniform(0, 1), rng), NarrowExchange(tree, rng)],
+        operators=[TreeScale(tree, rng), NarrowExchange(tree, rng)],
         likelihood=CompoundLikelihood(*likelihoods),
         callbacks=[writer],
         rng=rng,
@@ -160,7 +159,7 @@ def test_hetero_likelihood(rng: RNG, tmp_path):
     writer = TraceWriter({"het": likelihood}, path, every=EVERY)
     mcmc = MCMC(
         priors=[],
-        operators=[TreeScale(tree, Uniform(0, 1), rng), NarrowExchange(tree, rng)],
+        operators=[TreeScale(tree, rng), NarrowExchange(tree, rng)],
         likelihood=likelihood,
         callbacks=[writer],
         rng=rng,

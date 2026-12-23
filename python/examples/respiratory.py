@@ -20,7 +20,7 @@ from aspartik.b3.optimizers import LinearOptimizer
 from aspartik.b3.priors import Distribution, ExponentialGrowth
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
-from aspartik.distributions import Gamma, Laplace, LogNormal, Normal, Uniform
+from aspartik.distributions import Gamma, Laplace, LogNormal, Normal
 from aspartik.phylo import Calculator, Clock
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, Real, RealVector
@@ -65,12 +65,12 @@ priors = [
 ]
 
 operators = [
-    ScaleReal(kappa, Uniform(0, 1), rng, weight=1),
-    ScaleReal(clock_rate, Uniform(0, 1), rng, weight=3),
-    UpDown(tree, clock_rate, Uniform(0, 1), rng, weight=3),
+    ScaleReal(kappa, rng, weight=1),
+    ScaleReal(clock_rate, rng, weight=3),
+    UpDown(tree, clock_rate, rng, weight=3),
     SubtreeLeap(tree, Normal(0, 1), rng, weight=1000),
     FixedHeightSPR(tree, rng, weight=100),
-    ScaleReal(population_size, Uniform(0, 1), rng, weight=3),
+    ScaleReal(population_size, rng, weight=3),
     RandomWalk(growth_rate, window=10, rng=rng, weight=3),
 ]
 

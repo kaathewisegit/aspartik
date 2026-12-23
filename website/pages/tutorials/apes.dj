@@ -85,15 +85,15 @@ As with priors, operators aren't named:
 
 ```python
 operators = [
-    ScaleReal(kappa, Uniform(0, 1), rng, weight=1),
+    ScaleReal(kappa, rng, weight=1),
     DeltaExchange(frequencies, factor=0.01, rng=rng, weight=1),
-    TreeScale(tree, Uniform(0, 1), rng, weight=3),
+    TreeScale(tree, rng, weight=3),
     SubtreeSlide(tree, Uniform(-0.5, 0.5), rng, weight=30),
     BeastNarrowExchange(tree, rng, weight=30),
     BeastWideExchange(tree, rng, weight=3),
-    RootSlide(tree, Uniform(0, 1), rng, weight=3),
+    RootSlide(tree, rng, weight=3),
     NodeSlide(tree, Uniform(0, 1), rng, weight=30),
-    ScaleReal(population_size, Uniform(0, 1), rng, weight=3),
+    ScaleReal(population_size, rng, weight=3),
 ]
 ```
 

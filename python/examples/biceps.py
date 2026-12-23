@@ -17,7 +17,7 @@ from aspartik.b3.priors import (
 )
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
-from aspartik.distributions import Laplace, Normal, Uniform
+from aspartik.distributions import Laplace, Normal
 from aspartik.phylo import Calculator, Clock
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, Real, RealVector
@@ -61,9 +61,9 @@ priors = [
 ]
 
 operators = [
-    ScaleReal(clock_rate, Uniform(0, 1), rng, weight=3),
-    ScaleReal(population_mean, Uniform(0, 1), rng, weight=30),
-    RootSlide(tree, Uniform(0, 1), rng, weight=3),
+    ScaleReal(clock_rate, rng, weight=3),
+    ScaleReal(population_mean, rng, weight=30),
+    RootSlide(tree, rng, weight=3),
     SubtreeLeap(tree, Normal(0, 1), rng, weight=1000),
     FixedHeightSPR(tree, rng, weight=100),
     DeltaExchange(frequencies, rng, weight=3),

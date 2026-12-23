@@ -3,10 +3,8 @@ from math import log
 
 from aspartik.phylo.parameters import DatedTree, Parameter, Real
 
-from ...distributions import Sample
 from ...rng import RNG
 from .. import Operator, Proposal, TunableOperator
-from ._util import sample_range
 
 
 @dataclass(slots=True)
@@ -14,21 +12,15 @@ class UpDown(Operator, TunableOperator):
     """
     Scales `up` by factor and `down` by inverse factor on each step
 
-    See `factor` documentation for how the scaling factor is sampled.  Note
-    that it can be both more and less than 1, so `up` can sometimes be scaled
+    The scaling factor is drawn uniformly between `factor` and `1 / factor`, so
+    it can be both more and less than 1.  Thus `up` can sometimes be scaled
     down (and so `down` would be scaled up on those steps).
-
-    Though, when using the uniform distribution, scaling factor will be biased
-    towards values `> 1`, so `up` will be scaled up more often than not (not
-    accounting for rejections).
     """
 
     up: Real | DatedTree
     """The parameter to scale up."""
     down: Real | DatedTree
     """The parameter to scale down."""
-    distribution: Sample[float]
-    """The distribution from which to sample the scaling factor."""
     rng: RNG
     weight: float = 1
 
@@ -36,7 +28,7 @@ class UpDown(Operator, TunableOperator):
 
     def propose(self) -> Proposal:
         low, high = self._factor, 1 / self._factor
-        scale = sample_range(low, high, self.distribution, self.rng)
+        scale = self.rng.random_float(low, high)
 
         try:
             num_scaling_up = self.up.scale(scale)

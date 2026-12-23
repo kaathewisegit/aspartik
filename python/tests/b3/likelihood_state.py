@@ -89,7 +89,7 @@ def run(seed: int, make: Callable[[MSA, DatedTree, int], Likelihood], scale_ln: 
     mcmc = MCMC(
         priors=[],
         operators=[
-            TreeScale(tree, Uniform(0, 1), rng),
+            TreeScale(tree, rng),
             NarrowExchange(tree, rng),
             SubtreeLeap(tree, Uniform(0, 1), rng, weight=1),
         ],

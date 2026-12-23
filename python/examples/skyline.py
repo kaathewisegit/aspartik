@@ -23,7 +23,7 @@ from aspartik.b3.priors import (
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.b3.utils.skyline import plot_skyline_coalescent
 from aspartik.data.msa import MSA
-from aspartik.distributions import Normal, Uniform
+from aspartik.distributions import Normal
 from aspartik.phylo import Calculator, Clock
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, IntVector, Real, RealVector
@@ -54,11 +54,11 @@ priors = [
 ]
 
 operators = [
-    ScaleRealVector(population_sizes, Uniform(0, 1), rng, weight=15),
+    ScaleRealVector(population_sizes, rng, weight=15),
     DeltaExchangeInt(group_sizes, rng, weight=6),
     SubtreeLeap(tree, Normal(0, 1), rng, weight=50),
     FixedHeightSPR(tree, rng, weight=5),
-    RootSlide(tree, Uniform(0, 1), rng, weight=5),
+    RootSlide(tree, rng, weight=5),
     DeltaExchange(frequencies, rng, weight=3),
     DeltaExchange(rates, rng, 1.0, weight=1),
 ]

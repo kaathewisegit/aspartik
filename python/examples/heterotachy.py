@@ -15,7 +15,7 @@ from aspartik.b3.optimizers import LinearOptimizer
 from aspartik.b3.priors import Distribution, Monophyly, SymmetricDirichlet
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
-from aspartik.distributions import Exponential, Laplace, LogNormal, Normal, Uniform
+from aspartik.distributions import Exponential, Laplace, LogNormal, Normal
 from aspartik.phylo import Calculator, Clock
 from aspartik.phylo.likelihoods import HeteroLikelihood
 from aspartik.phylo.parameters import ClassVector, DatedTree, Real, RealVector, Root
@@ -70,17 +70,14 @@ operators = [
     *(DeltaExchange(rate, rng, weight=1) for rate in rates),
     *(DeltaExchange(freqs, rng, weight=3) for freqs in frequencies),
     *(ClassvecFlip(clock_cats, rng, weight=50) for clock_cats in clock_categories),
-    RootSlide(tree, Uniform(0, 1), rng, weight=3),
+    RootSlide(tree, rng, weight=3),
     SubtreeLeap(tree, Normal(0, 1), rng, weight=12 * N),
     FixedHeightSPR(tree, rng, weight=4 * N),
     *(
         RandomWalk(clock_location, lower=-inf, window=10, rng=rng, weight=10)
         for clock_location in clock_locations
     ),
-    *(
-        ScaleReal(clock_scale, Uniform(0, 1), rng, weight=10)
-        for clock_scale in clock_scales
-    ),
+    *(ScaleReal(clock_scale, rng, weight=10) for clock_scale in clock_scales),
 ]
 
 callbacks = [

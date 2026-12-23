@@ -45,19 +45,19 @@ priors = [
 ]
 
 operators = [
-    ScaleReal(kappa, Uniform(0, 1), rng, weight=1),
+    ScaleReal(kappa, rng, weight=1),
     DeltaExchange(frequencies, rng=rng, weight=1),
-    TreeScale(tree, Uniform(0, 1), rng, weight=3),
+    TreeScale(tree, rng, weight=3),
     SubtreeSlide(tree, Uniform(-0.5, 0.5), rng, weight=30),
     BeastNarrowExchange(tree, rng, weight=30),
     BeastWideExchange(tree, rng, weight=3),
-    RootSlide(tree, Uniform(0, 1), rng, weight=3),
+    RootSlide(tree, rng, weight=3),
     # BEAST's `UniformOperator` picks one of the parameter dimensions moves it
     # randomly within bounds.  Using it on `nodeHeights` is equivalent to
     # selecting a random node and moving it uniformly between it's maximum and
     # minimum heights, which is what `NodeSlide` with `Uniform` does.
     NodeSlide(tree, rng, weight=30),
-    ScaleReal(population_size, Uniform(0, 1), rng, weight=3),
+    ScaleReal(population_size, rng, weight=3),
 ]
 
 likelihood = DNALikelihood(

@@ -5,7 +5,6 @@ from aspartik.b3.config import MCMCConfig
 from aspartik.b3.operators import ScaleReal, TreeScale
 from aspartik.b3.priors import Bound
 from aspartik.data.msa import MSA
-from aspartik.distributions import Uniform
 from aspartik.phylo import Calculator, Clock
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, Real
@@ -23,8 +22,8 @@ def test_mcmc():
 
     prior_a = Bound(a, 0, 10)
 
-    op_param_scale = ScaleReal(a, Uniform(0, 1), rng, weight=1)
-    op_tree_scale = TreeScale(tree, Uniform(0, 1), rng, weight=3)
+    op_param_scale = ScaleReal(a, rng, weight=1)
+    op_tree_scale = TreeScale(tree, rng, weight=3)
 
     likelihood = DNALikelihood(
         msa=msa,

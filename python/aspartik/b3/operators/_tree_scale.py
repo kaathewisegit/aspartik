@@ -3,10 +3,8 @@ from math import log
 
 from aspartik.phylo.parameters import DatedTree, Parameter
 
-from ...distributions import Sample
 from ...rng import RNG
 from .. import Operator, Proposal, TunableOperator
-from ._util import sample_range
 
 
 @dataclass(slots=True)
@@ -14,14 +12,12 @@ class TreeScale(Operator, TunableOperator):
     """Scales the age of the entire tree
 
     This parameter is analogous to BEAST2's `ScaleOperator` when it's used on a
-    tree.  It will scale all internal nodes by a random scale which is randomly
-    picked depending on `factor` and `distribution`.
+    tree.  It will scale all internal nodes by a scale drawn uniformly between
+    `factor` and `1 / factor`.
     """
 
     tree: DatedTree
     """The tree to scale."""
-    distribution: Sample[float]
-    """Distribution from which the scale is sampled."""
     rng: RNG
     weight: float = 1
 
@@ -32,7 +28,7 @@ class TreeScale(Operator, TunableOperator):
         rng = self.rng
 
         low, high = self._factor, 1 / self._factor
-        scale = sample_range(low, high, self.distribution, rng)
+        scale = rng.random_float(low, high)
 
         try:
             tree.scale(scale)

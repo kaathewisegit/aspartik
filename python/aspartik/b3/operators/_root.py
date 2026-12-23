@@ -3,10 +3,8 @@ from math import log
 
 from aspartik.phylo.parameters import DatedTree, Parameter
 
-from ...distributions import Sample
 from ...rng import RNG
 from .. import Operator, Proposal, TunableOperator
-from ._util import sample_range
 
 
 @dataclass(slots=True)
@@ -14,15 +12,13 @@ class RootSlide(Operator, TunableOperator):
     """
     Scales the height of the root node
 
-    The height will be scaled between `factor` and `1 / factor` sampled with
-    `distribution`.  If the move will put the root below one of its children
+    The height will be scaled by a factor drawn uniformly between `factor` and
+    `1 / factor`.  If the move will put the root below one of its children
     the operation gets rejected.
     """
 
     tree: DatedTree
     """The tree to edit."""
-    distribution: Sample[float]
-    """The distribution to draw the height move distance from"""
     rng: RNG
     weight: float = 1
 
@@ -34,7 +30,7 @@ class RootSlide(Operator, TunableOperator):
         root = tree.root
 
         low, high = self._factor, 1 / self._factor
-        scale = sample_range(low, high, self.distribution, rng)
+        scale = rng.random_float(low, high)
 
         old_height = tree.height_of(root)
 

@@ -1,40 +1,7 @@
-from math import exp, inf, isfinite
-
 from aspartik.data.tree import Internal, Node
 from aspartik.phylo.parameters import DatedTree
 
 from ...rng import RNG
-
-
-# x must be in [0, inf)
-def interval_to_range(ratio: float, low: float, high: float):
-    return low + (high - low) / (ratio + 1)
-
-
-def _is_on_range(distribution) -> bool:
-    return isfinite(distribution.lower) and isfinite(distribution.upper)
-
-
-def _sample_rescale(low, high, distribution, rng: RNG):
-    x = distribution.sample(rng)
-    ratio = (x - distribution.lower) / (distribution.upper - distribution.lower)
-    # `ratio` is in [0, 1]
-    return low + (high - low) * ratio
-
-
-def sample_range(low: float, high: float, distribution, rng: RNG) -> int | float:
-    if _is_on_range(distribution):
-        return _sample_rescale(low, high, distribution, rng)
-
-    x = distribution.sample(rng)
-
-    # if the distribution is full-line rescale it to positive numbers only
-    if distribution.lower == -inf:
-        x = exp(x)
-
-    # fold lines and half-open intervals into a range
-    new_point = interval_to_range(x, low, high)
-    return new_point
 
 
 def family(tree: DatedTree, rng: RNG) -> tuple[Node, Node, Internal, Internal | None]:

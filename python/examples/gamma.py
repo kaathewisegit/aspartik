@@ -16,7 +16,7 @@ from aspartik.b3.priors import (
 )
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
-from aspartik.distributions import Exponential, Gamma, Laplace, Normal, Uniform
+from aspartik.distributions import Exponential, Gamma, Laplace, Normal
 from aspartik.phylo import Calculator, Clock
 from aspartik.phylo.likelihoods import GammaLikelihood
 from aspartik.phylo.parameters import DatedTree, Real, RealVector
@@ -64,12 +64,12 @@ priors = [
 ]
 
 operators = [
-    RootSlide(tree, Uniform(0, 1), rng, weight=3),
+    RootSlide(tree, rng, weight=3),
     SubtreeLeap(tree, Normal(0, 1), rng, weight=100),
     FixedHeightSPR(tree, rng, weight=10),
-    ScaleReal(alpha, Uniform(0, 1), rng, weight=3),
-    ScaleReal(clock_rate, Uniform(0, 1), rng, weight=3),
-    ScaleReal(population_size, Uniform(0, 1), rng, weight=3),
+    ScaleReal(alpha, rng, weight=3),
+    ScaleReal(clock_rate, rng, weight=3),
+    ScaleReal(population_size, rng, weight=3),
     RandomWalk(growth_rate, window=10, rng=rng, weight=3),
     DeltaExchange(frequencies, rng, weight=3),
     DeltaExchange(rates, rng, weight=1),

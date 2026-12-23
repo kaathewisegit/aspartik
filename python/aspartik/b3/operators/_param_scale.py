@@ -3,10 +3,8 @@ from math import log
 
 from aspartik.phylo.parameters import Parameter, Real, RealVector
 
-from ...distributions import Sample
 from ...rng import RNG
 from .. import Operator, Proposal, TunableOperator
-from ._util import sample_range
 
 
 @dataclass(slots=True)
@@ -19,12 +17,12 @@ class ScaleReal(Operator, TunableOperator):
     Note that this operator doesn't have the upper/lower bounds BEAST2's analog
     has.  Instead the `Bound` prior should be used to put limits on the
     parameter values.
+
+    The scaling factor is drawn uniformly between `factor` and `1 / factor`.
     """
 
     param: Real
     """The parameter to scale."""
-    distribution: Sample[float]
-    """The distribution from which to sample the scaling factor."""
     rng: RNG
     weight: float = 1
 
@@ -32,7 +30,7 @@ class ScaleReal(Operator, TunableOperator):
 
     def propose(self) -> Proposal:
         low, high = self._factor, 1 / self._factor
-        scale = sample_range(low, high, self.distribution, self.rng)
+        scale = self.rng.random_float(low, high)
 
         self.param.scale(scale)
 
@@ -51,12 +49,13 @@ class ScaleReal(Operator, TunableOperator):
 
 @dataclass(slots=True)
 class ScaleRealVector(Operator, TunableOperator):
-    """Scales a single value in a vector"""
+    """Scales a single value in a vector
+
+    The scaling factor is drawn uniformly between `factor` and `1 / factor`.
+    """
 
     param: RealVector
     """The parameter to scale."""
-    distribution: Sample[float]
-    """The distribution from which to sample the scaling factor."""
     rng: RNG
     weight: float = 1
 
@@ -64,7 +63,7 @@ class ScaleRealVector(Operator, TunableOperator):
 
     def propose(self) -> Proposal:
         low, high = self._factor, 1 / self._factor
-        scale = sample_range(low, high, self.distribution, self.rng)
+        scale = self.rng.random_float(low, high)
 
         idx = self.rng.random_int(0, len(self.param))
 

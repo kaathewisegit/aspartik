@@ -12,7 +12,7 @@ from aspartik.b3.optimizers import LinearOptimizer
 from aspartik.b3.priors import Distribution, Monophyly, SymmetricDirichlet
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
-from aspartik.distributions import Exponential, LogNormal, Normal, Uniform
+from aspartik.distributions import Exponential, LogNormal, Normal
 from aspartik.phylo import Calculator, Clock
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import ClassVector, DatedTree, Real, RealVector, Root
@@ -49,11 +49,11 @@ operators = [
     DeltaExchange(frequencies, rng, weight=3),
     DeltaExchange(rates, rng, weight=1),
     ClassvecFlip(clock_categories, rng, weight=50),
-    RootSlide(tree, Uniform(0, 1), rng, weight=3),
+    RootSlide(tree, rng, weight=3),
     SubtreeLeap(tree, Normal(0, 1), rng, weight=100),
     FixedHeightSPR(tree, rng, weight=10),
-    ScaleReal(clock_mean, Uniform(0, 1), rng, weight=10),
-    ScaleReal(clock_scale, Uniform(0, 1), rng, weight=10),
+    ScaleReal(clock_mean, rng, weight=10),
+    ScaleReal(clock_scale, rng, weight=10),
 ]
 
 clock = Clock.Relaxed(clock_categories, LogNormal(clock_mean, clock_scale))

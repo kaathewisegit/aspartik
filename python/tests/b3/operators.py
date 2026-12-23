@@ -8,7 +8,6 @@ from aspartik.b3.operators import (
     WideExchange,
     WilsonBalding,
 )
-from aspartik.distributions import Uniform
 
 
 def test_narrow_exchange(rng):
@@ -28,7 +27,7 @@ def test_node_slide(rng):
 
 
 def test_tree_scale(rng):
-    check_tree_operator(lambda tree: TreeScale(tree, Uniform(0, 1), rng, weight=1.0))
+    check_tree_operator(lambda tree: TreeScale(tree, rng, weight=1.0))
 
 
 def test_spr(rng):

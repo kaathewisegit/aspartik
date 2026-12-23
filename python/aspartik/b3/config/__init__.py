@@ -687,7 +687,7 @@ def _b3_config(c: MCMCConfig):
         items[name] = param
         priors.append(Distribution(param, dist))
         if positive:
-            operators.append(ScaleReal(param, Uniform(0, 1), rng, weight=weight))
+            operators.append(ScaleReal(param, rng, weight=weight))
         else:
             # a bigger window for the tuning parameter to do its work
             operators.append(RandomWalk(param, window=10, rng=rng, weight=weight))
@@ -753,9 +753,7 @@ def _b3_config(c: MCMCConfig):
 
             population_mean = Real(1.0)
             items["population_mean"] = population_mean
-            operators.append(
-                ScaleReal(population_mean, Uniform(0, 1), rng, weight=prior_op_weight)
-            )
+            operators.append(ScaleReal(population_mean, rng, weight=prior_op_weight))
 
             biceps = BICEPS(tree, population_shape, population_mean)
             items["prior/coalescent"] = biceps
@@ -779,9 +777,7 @@ def _b3_config(c: MCMCConfig):
             rn_dist = c.param_priors.get("reproductive_number", LogNormal(0, 1))
             priors.append(Distribution(reproductive_number, rn_dist))
             operators.append(
-                ScaleRealVector(
-                    reproductive_number, Uniform(0, 1), rng, weight=intervals * 5
-                )
+                ScaleRealVector(reproductive_number, rng, weight=intervals * 5)
             )
 
             bdsky = BirthDeathSkyline(
@@ -800,9 +796,7 @@ def _b3_config(c: MCMCConfig):
             population_sizes = RealVector.repeat(1.0, groups)
             items["population_sizes"] = population_sizes
             priors.append(MarkovChainDistribution(population_sizes))
-            operators.append(
-                ScaleRealVector(population_sizes, Uniform(0, 1), rng, weight=15)
-            )
+            operators.append(ScaleRealVector(population_sizes, rng, weight=15))
 
             group_sizes = IntVector.repeat(0, groups)
             items["group_sizes"] = group_sizes
@@ -833,7 +827,7 @@ def _b3_config(c: MCMCConfig):
             num = min(c.msa.num_sequences, 1000)
             operators.extend(
                 [
-                    RootSlide(tree, Uniform(0, 1), rng, weight=3),
+                    RootSlide(tree, rng, weight=3),
                     SubtreeLeap(tree, Normal(0, 1), rng, weight=num),
                     FixedHeightSPR(tree, rng, weight=num / 10),
                 ]
@@ -849,7 +843,6 @@ def _b3_config(c: MCMCConfig):
                     UpDown(
                         tree,
                         clock_rate_p,
-                        Uniform(0, 1),
                         rng,
                         weight=3,
                     ),
@@ -860,11 +853,11 @@ def _b3_config(c: MCMCConfig):
         case "beauti1_classic":
             operators.extend(
                 [
-                    TreeScale(tree, Uniform(0, 1), rng, weight=3),
+                    TreeScale(tree, rng, weight=3),
                     SubtreeSlide(tree, Uniform(-0.5, 0.5), rng, weight=30),
                     BeastNarrowExchange(tree, rng, weight=30),
                     BeastWideExchange(tree, rng, weight=3),
-                    RootSlide(tree, Uniform(0, 1), rng, weight=3),
+                    RootSlide(tree, rng, weight=3),
                     NodeSlide(tree, rng, weight=30),
                 ]
             )
