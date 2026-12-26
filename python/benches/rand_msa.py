@@ -11,7 +11,7 @@ def run_mcmc(
     toolkit: str,
     num_sequences: int,
     num_sites: int,
-    kind: Literal["cpu", "cuda", "cuda2"],
+    kind: Literal["cpu", "cuda", "cuda-partials"],
     length: int,
     tree_prior: str = "constant",
     seed: int = 4,
