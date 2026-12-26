@@ -74,7 +74,7 @@ class MCMCConfig:
     substitution_model: Literal["JC", "K80", "HKY", "GTR"]
     clock_rate: Optional[float] = None
 
-    calculator: Literal["cpu", "cuda", "cuda2"] = "cpu"
+    calculator: Literal["cpu", "cuda", "cuda-partials"] = "cpu"
     operator_mix: Literal["scalable", "beauti1_classic", "beauti1_default"] = "scalable"
     optimizer: Optimizer | None = None
 
@@ -89,7 +89,7 @@ class MCMCConfig:
     trees_path: Optional[str] = None
 
     state_path: Optional[str] = None
-    state_every: int = 100_000
+    state_every: int = 1_000_000
 
     opstats_path: Optional[str] = None
     opstats_every: int = 10_000
@@ -879,7 +879,7 @@ def _b3_config(c: MCMCConfig):
                 tree=tree,
                 calculator=Calculator.CUDAPropagations(),
             )
-        case "cuda2":
+        case "cuda-partials":
             likelihood = DNALikelihood(
                 msa=c.msa,
                 substitution=sub_model,

@@ -54,6 +54,7 @@ def test_config(
         operator_mix=operator_mix,
         optimizer=optimizer,
         tree_prior=tree_prior,
+        clock_rate=clock_rate,
         print_every=print_every,
         trace_path=trace_path,
         opstats_path=opstats_path,
