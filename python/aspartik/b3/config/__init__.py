@@ -53,7 +53,7 @@ from aspartik.distributions import (
     Normal,
     Uniform,
 )
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, IntVector, Real, RealVector
 from aspartik.phylo.substitutions import GTR, HKY, JC, K80
@@ -629,7 +629,7 @@ def _beast1_config(c: MCMCConfig):
     return _beast1_default_template.format(
         taxa=taxa,
         sequences=sequences,
-        clock=clock_s,
+        clock_rate=clock_s,
         substitution_model=substitution_model_s,
         operators=operators,
         tree_prior=tree_prior_s,
@@ -809,17 +809,13 @@ def _b3_config(c: MCMCConfig):
         case _:
             raise ValueError(f"unknown tree prior: {c.tree_prior!r}")
 
-    clock = None
     clock_rate_p = None
     match c.clock_rate:
         case None:
             clock_rate_p = create_real(1.0, "clock_rate", Laplace(0, 0.5), weight=3)
-            clock = Clock.Strict(clock_rate_p)
         case float(clock_rate):
             clock_rate_p = Real(clock_rate)
             items["clock_rate"] = clock_rate_p
-            clock = Clock.Strict(clock_rate_p)
-    assert clock is not None
     assert clock_rate_p is not None
 
     match c.operator_mix:
@@ -867,7 +863,7 @@ def _b3_config(c: MCMCConfig):
             likelihood = DNALikelihood(
                 msa=c.msa,
                 substitution=sub_model,
-                clock=clock,
+                clock_rate=clock_rate_p,
                 tree=tree,
                 calculator=Calculator.CPU(),
             )
@@ -875,7 +871,7 @@ def _b3_config(c: MCMCConfig):
             likelihood = DNALikelihood(
                 msa=c.msa,
                 substitution=sub_model,
-                clock=clock,
+                clock_rate=clock_rate_p,
                 tree=tree,
                 calculator=Calculator.CUDAPropagations(),
             )
@@ -883,7 +879,7 @@ def _b3_config(c: MCMCConfig):
             likelihood = DNALikelihood(
                 msa=c.msa,
                 substitution=sub_model,
-                clock=clock,
+                clock_rate=clock_rate_p,
                 tree=tree,
                 calculator=Calculator.CUDAPartials(),
             )

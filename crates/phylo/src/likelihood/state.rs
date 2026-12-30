@@ -5,8 +5,7 @@ use pyo3::prelude::*;
 use crate::{
 	Transitions,
 	calculator::StateCalculator,
-	clock::PyClock,
-	parameters::{MutableTree, Parameter, PyDatedTree},
+	parameters::{MutableTree, Parameter, PyDatedTree, PyReal},
 	substitution::Substitution,
 };
 use util::atomic::{MonotonicBool, MonotonicF64};
@@ -16,7 +15,7 @@ pub struct StateLikelihood {
 	pub calculator: Mutex<StateCalculator>,
 
 	substitution: Mutex<Substitution>,
-	clock: Py<PyClock>,
+	clock_rate: Py<PyReal>,
 	transitions: Mutex<Transitions>,
 	tree: Py<PyDatedTree>,
 
@@ -32,7 +31,7 @@ impl StateLikelihood {
 		size,
 		values,
 		tree,
-		clock,
+		clock_rate,
 		substitution,
 		scale_ln = 30,
 	))]
@@ -40,7 +39,7 @@ impl StateLikelihood {
 		size: usize,
 		values: Vec<u8>,
 		tree: Py<PyDatedTree>,
-		clock: Py<PyClock>,
+		clock_rate: Py<PyReal>,
 		substitution: Substitution,
 		scale_ln: u32,
 	) -> Result<Self> {
@@ -71,7 +70,7 @@ impl StateLikelihood {
 			calculator: Mutex::new(calculator),
 
 			substitution: Mutex::new(substitution),
-			clock,
+			clock_rate,
 			transitions: Mutex::new(transitions),
 			tree,
 
@@ -95,16 +94,15 @@ impl StateLikelihood {
 			self.last.store(self.cache.load());
 			return Ok(self.cache.load());
 		}
-		let clock = self.clock.get().inner();
+		let clock_rate = self.clock_rate.get().read().value();
 		let mut substitution = self.substitution.lock();
 
 		self.transitions.lock().update(
 			&tree,
 			&mut **substitution,
-			|edge| clock.get_rate(edge),
+			clock_rate,
 		)?;
 
-		drop(clock);
 		drop(substitution);
 
 		self.launched_update.store(true);
@@ -118,10 +116,11 @@ impl StateLikelihood {
 
 	pub(crate) fn update(&self) -> Result<()> {
 		let mut tree = self.tree.get().write();
-		let mut clock = self.clock.get().inner();
 		let mut substitution = self.substitution.lock();
 
-		clock.update(&mut tree)?;
+		if self.clock_rate.get().read().is_changed() {
+			tree.mark_all_edges_updated();
+		}
 
 		if substitution.update()? {
 			tree.mark_all_edges_updated();
@@ -136,7 +135,6 @@ impl StateLikelihood {
 			self.calculator.lock().accept()?;
 			self.transitions.lock().accept();
 			self.substitution.lock().accept();
-			self.clock.get().inner().accept();
 		}
 		self.launched_update.store(false);
 		Ok(())
@@ -147,7 +145,6 @@ impl StateLikelihood {
 			self.calculator.lock().reject()?;
 			self.transitions.lock().reject();
 			self.substitution.lock().reject();
-			self.clock.get().inner().reject();
 		}
 		self.launched_update.store(false);
 		Ok(())

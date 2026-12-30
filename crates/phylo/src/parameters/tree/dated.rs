@@ -14,7 +14,7 @@ use std::{
 
 use super::{InternalsIter, LeavesIter, MutableTree, NodesIter};
 use crate::{
-	clock::PyClock, impl_pyparameter_common, likelihood::ReactiveTree,
+	impl_pyparameter_common, likelihood::ReactiveTree,
 	parameters::Parameter,
 };
 use bitmap::Bitmap;
@@ -1070,20 +1070,8 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 		self.read().validate()
 	}
 
-	#[pyo3(signature = (clock = None))]
-	fn to_binary(&self, clock: Option<Py<PyClock>>) -> PyBinaryTree {
-		if let Some(clock) = clock {
-			let clock = clock.get().inner();
-			PyBinaryTree::from(
-				self.read().to_binary(false, &|edge| {
-					clock.get_rate(edge)
-				}),
-			)
-		} else {
-			PyBinaryTree::from(
-				self.read().to_binary(false, &|_| 1.0),
-			)
-		}
+	fn to_binary(&self) -> PyBinaryTree {
+		PyBinaryTree::from(self.read().to_binary(false, &|_| 1.0))
 	}
 
 	fn ola(&self) -> Vec<i32> {

@@ -26,12 +26,12 @@ impl Transitions {
 		&mut self,
 		tree: &DatedTree,
 		substitution: &mut dyn SubstitutionModel,
-		clock_rate: impl Fn(u32) -> f64,
+		clock_rate: f64,
 	) -> Result<()> {
 		let num_states = self.num_states;
 		for edge in tree.edges_to_update() {
 			let time_length = tree.edge_length(edge);
-			let length = time_length * clock_rate(edge);
+			let length = time_length * clock_rate;
 
 			let m_ref = MatrixRef::from_slice_mut(
 				self.data.update(edge as usize),

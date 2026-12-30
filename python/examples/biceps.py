@@ -18,7 +18,7 @@ from aspartik.b3.priors import (
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
 from aspartik.distributions import Laplace, Normal
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, Real, RealVector
 from aspartik.phylo.substitutions import GTR
@@ -73,7 +73,7 @@ operators = [
 likelihood = DNALikelihood(
     msa=msa,
     substitution=GTR(frequencies, rates),
-    clock=Clock.Strict(clock_rate),
+    clock_rate=clock_rate,
     tree=tree,
     calculator=Calculator.CPU(),
 )

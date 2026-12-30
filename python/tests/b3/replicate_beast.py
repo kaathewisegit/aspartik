@@ -10,7 +10,7 @@ from aspartik.b3.priors import (
     ExponentialGrowth,
 )
 from aspartik.data.msa import MSA
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import DNALikelihood, GammaLikelihood
 from aspartik.phylo.parameters import DatedTree, IntVector, Real, RealVector
 from aspartik.phylo.substitutions import GTR, HKY, JC
@@ -35,7 +35,7 @@ def test_constant_population(rng: RNG):
             DNALikelihood(
                 msa=msa,
                 substitution=JC(),
-                clock=Clock.Strict(Real(1.0)),
+                clock_rate=Real(1.0),
                 tree=tree,
                 calculator=Calculator.CPU(),
             )
@@ -65,7 +65,7 @@ def test_exponential_growth(rng: RNG):
             DNALikelihood(
                 msa=msa,
                 substitution=JC(),
-                clock=Clock.Strict(Real(1.0)),
+                clock_rate=Real(1.0),
                 tree=tree,
                 calculator=Calculator.CPU(),
             )
@@ -84,7 +84,7 @@ def test_hky_small(rng):
     likelihood = DNALikelihood(
         msa=msa,
         substitution=HKY(frequencies, kappa),
-        clock=Clock.Strict(clock_rate),
+        clock_rate=clock_rate,
         tree=tree,
         calculator=Calculator.CPU(),
     )
@@ -115,7 +115,7 @@ def test_gtr_small(rng):
     likelihood = DNALikelihood(
         msa=msa,
         substitution=GTR(frequencies, rates),
-        clock=Clock.Strict(clock_rate),
+        clock_rate=clock_rate,
         tree=tree,
         calculator=Calculator.CPU(),
     )
@@ -154,7 +154,7 @@ def test_gamma_low(rng):
         substitution=GTR(frequencies, rates),
         num_categories=4,
         alpha=alpha,
-        clock=Clock.Strict(clock_rate),
+        clock_rate=clock_rate,
         tree=tree,
         calculator=Calculator.CPU(),
     )
@@ -189,7 +189,7 @@ def test_gamma_high(rng):
         substitution=GTR(frequencies, rates),
         num_categories=4,
         alpha=alpha,
-        clock=Clock.Strict(clock_rate),
+        clock_rate=clock_rate,
         tree=tree,
         calculator=Calculator.CPU(),
     )
@@ -222,7 +222,7 @@ def test_skyline(rng):
     likelihood = DNALikelihood(
         msa=msa,
         substitution=GTR(frequencies, rates),
-        clock=Clock.Strict(clock_rate),
+        clock_rate=clock_rate,
         tree=tree,
         calculator=Calculator.CPU(),
     )
@@ -257,7 +257,7 @@ def test_birthdeath_skyline(rng):
     likelihood = DNALikelihood(
         msa=msa,
         substitution=JC(),
-        clock=Clock.Strict(clock_rate),
+        clock_rate=clock_rate,
         tree=tree,
         calculator=Calculator.CPU(),
     )

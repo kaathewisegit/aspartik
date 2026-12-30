@@ -7,8 +7,7 @@ use super::{deduplicate, log_sum_exp};
 use crate::{
 	Transitions,
 	calculator::{Calculator, CalculatorConfig},
-	clock::PyClock,
-	parameters::{MutableTree, Parameter, PyDatedTree},
+	parameters::{MutableTree, Parameter, PyDatedTree, PyReal},
 	substitution::Substitution,
 };
 use data::PyMsa;
@@ -21,7 +20,7 @@ pub struct HeteroLikelihood {
 	calculators: Mutex<Vec<Box<dyn Calculator<f64> + Send + Sync>>>,
 
 	substitutions: Mutex<Vec<Substitution>>,
-	clocks: Vec<Py<PyClock>>,
+	clock_rates: Vec<Py<PyReal>>,
 	transitions: Mutex<Vec<Transitions>>,
 	tree: Py<PyDatedTree>,
 
@@ -44,13 +43,13 @@ impl HeteroLikelihood {
 		msa: Py<PyMsa>,
 		tree: Py<PyDatedTree>,
 		substitutions: Vec<Substitution>,
-		clocks: Vec<Py<PyClock>>,
+		clock_rates: Vec<Py<PyReal>>,
 		calculator: CalculatorConfig,
 	) -> Result<Self> {
 		let (samples, weights, sites_to_patterns) =
 			deduplicate(msa.get());
 
-		let num_categories = clocks.len();
+		let num_categories = clock_rates.len();
 		ensure!(num_categories >= 2, "Needs 2 or more likelihoods");
 		ensure!(
 			num_categories <= 32,
@@ -76,7 +75,7 @@ impl HeteroLikelihood {
 		let out = Self {
 			calculators: Mutex::new(calculators),
 
-			clocks,
+			clock_rates,
 			substitutions: Mutex::new(substitutions),
 			transitions: Mutex::new(transitions),
 			tree,
@@ -109,16 +108,16 @@ impl HeteroLikelihood {
 		let mut transitions = self.transitions.lock();
 		let mut substitutions = self.substitutions.lock();
 
-		for ((transition, clock), substitution) in transitions
+		for ((transition, clock_rate), substitution) in transitions
 			.iter_mut()
-			.zip(&self.clocks)
+			.zip(&self.clock_rates)
 			.zip(substitutions.iter_mut())
 		{
-			let clock = clock.get().inner();
+			let clock_rate = clock_rate.get().read().value();
 			transition.update(
 				&tree,
 				&mut **substitution,
-				|edge| clock.get_rate(edge),
+				clock_rate,
 			)?;
 		}
 
@@ -127,7 +126,7 @@ impl HeteroLikelihood {
 		let calculators = &mut *self.calculators.lock();
 		let calc_ptr = SyncMutPtr::new(calculators.as_mut_ptr());
 
-		self.pool.lock().for_n(self.clocks.len(), |prong| {
+		self.pool.lock().for_n(self.clock_rates.len(), |prong| {
 			let i = prong.task_index;
 			let transition = &transitions[i];
 
@@ -144,7 +143,7 @@ impl HeteroLikelihood {
 
 		let likelihoods = self.likelihoods.lock();
 		let num_patterns = likelihoods[0].len();
-		let num_categories = self.clocks.len();
+		let num_categories = self.clock_rates.len();
 		let mut out = 0.0;
 		let sums = &mut [0.0; 32][..num_categories];
 		for i in 0..num_patterns {
@@ -161,9 +160,10 @@ impl HeteroLikelihood {
 	pub(crate) fn update(&self) -> Result<()> {
 		let mut tree = self.tree.get().write();
 
-		for clock in &self.clocks {
-			let mut clock = clock.get().inner();
-			clock.update(&mut tree)?;
+		for clock_rate in &self.clock_rates {
+			if clock_rate.get().read().is_changed() {
+				tree.mark_all_edges_updated();
+			}
 		}
 
 		for substitution in self.substitutions.lock().iter_mut() {
@@ -190,9 +190,6 @@ impl HeteroLikelihood {
 			{
 				substitution.accept();
 			}
-			for clock in &self.clocks {
-				clock.get().inner().accept();
-			}
 			self.launched_update.store(false);
 		}
 		Ok(())
@@ -212,9 +209,6 @@ impl HeteroLikelihood {
 			{
 				substitution.reject();
 			}
-			for clock in &self.clocks {
-				clock.get().inner().reject();
-			}
 			self.launched_update.store(false);
 		}
 		Ok(())
@@ -223,7 +217,7 @@ impl HeteroLikelihood {
 
 impl HeteroLikelihood {
 	pub fn num_categories(&self) -> usize {
-		self.clocks.len()
+		self.clock_rates.len()
 	}
 
 	pub fn num_patterns(&self) -> usize {

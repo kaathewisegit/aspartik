@@ -24,7 +24,7 @@ from aspartik.b3.utils import run_from_cmdline
 from aspartik.b3.utils.skyline import plot_skyline_coalescent
 from aspartik.data.msa import MSA
 from aspartik.distributions import Normal
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, IntVector, Real, RealVector
 from aspartik.phylo.substitutions import GTR
@@ -66,7 +66,7 @@ operators = [
 likelihood = DNALikelihood(
     msa=msa,
     substitution=GTR(frequencies, rates),
-    clock=Clock.Strict(Real(7.9e-4)),
+    clock_rate=Real(7.9e-4),
     tree=tree,
     calculator=Calculator.CPU(),
 )

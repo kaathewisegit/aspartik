@@ -8,7 +8,7 @@ from aspartik.b3.callbacks import TraceWriter
 from aspartik.b3.operators import Beast2NarrowExchange, TreeScale
 from aspartik.data import DNANucleotide, TaxonSet
 from aspartik.data.msa import MSA
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import (
     CompoundLikelihood,
     HeteroLikelihood,
@@ -97,9 +97,9 @@ def test_state_likelihood(rng: RNG, tmp_path, scale_ln: int):
     num_leaves = rng.random_int(4, 10)
     msa = MSA.random(num_leaves, NUM_SITES, TaxonSet.ranged_ints(num_leaves), rng)
     tree = DatedTree(msa.sequence_names(), rng)
-    clock = Clock.Strict(Real(1.0))
+    clock_rate = Real(1.0)
     likelihoods = [
-        StateLikelihood(4, site_values(msa, site), tree, clock, JC())
+        StateLikelihood(4, site_values(msa, site), tree, clock_rate, JC())
         for site in range(NUM_SITES)
     ]
     writer = TraceWriter(
@@ -153,7 +153,7 @@ def test_hetero_likelihood(rng: RNG, tmp_path):
         msa=msa,
         tree=tree,
         substitutions=[JC() for _ in range(num_categories)],
-        clocks=[Clock.Strict(Real(1.0)) for _ in range(num_categories)],
+        clock_rates=[Real(1.0) for _ in range(num_categories)],
         calculator=Calculator.CPU(),
     )
     writer = TraceWriter({"het": likelihood}, path, every=EVERY)

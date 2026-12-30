@@ -23,7 +23,7 @@ from aspartik.b3.priors import ConstantPopulation, Distribution
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
 from aspartik.distributions import Gamma, LogNormal, Uniform
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, Real, RealVector
 from aspartik.phylo.substitutions import HKY
@@ -63,7 +63,7 @@ operators = [
 likelihood = DNALikelihood(
     msa=msa,
     substitution=HKY(frequencies, kappa),
-    clock=Clock.Strict(Real(1.0)),
+    clock_rate=Real(1.0),
     tree=tree,
     calculator=Calculator.CPU(),
 )

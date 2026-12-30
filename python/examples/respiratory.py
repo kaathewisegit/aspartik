@@ -21,7 +21,7 @@ from aspartik.b3.priors import Distribution, ExponentialGrowth
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
 from aspartik.distributions import Gamma, Laplace, LogNormal, Normal
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, Real, RealVector
 from aspartik.phylo.substitutions import HKY
@@ -78,7 +78,7 @@ try:
     likelihood = DNALikelihood(
         msa=msa,
         substitution=HKY(frequencies, kappa),
-        clock=Clock.Strict(clock_rate),
+        clock_rate=clock_rate,
         tree=tree,
         calculator=Calculator.CUDAPropagations(),
     )
@@ -87,7 +87,7 @@ except Exception as e:
     likelihood = DNALikelihood(
         msa=msa,
         substitution=HKY(frequencies, kappa),
-        clock=Clock.Strict(clock_rate),
+        clock_rate=clock_rate,
         tree=tree,
         calculator=Calculator.CPU(),
     )

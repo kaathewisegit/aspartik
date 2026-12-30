@@ -1,5 +1,5 @@
 from aspartik.data.msa import MSA
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, Real, RealVector
 from aspartik.phylo.substitutions import HKY
@@ -17,7 +17,7 @@ def test_cpu(rng: RNG):
     likelihood = DNALikelihood(
         msa=msa,
         substitution=HKY(frequencies, kappa),
-        clock=Clock.Strict(clock_rate),
+        clock_rate=clock_rate,
         tree=tree,
         calculator=Calculator.CPU(),
     )

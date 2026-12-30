@@ -2,7 +2,7 @@ import pytest
 
 from aspartik.data import TaxonSet
 from aspartik.data.msa import MSA
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import HeteroLikelihood
 from aspartik.phylo.parameters import DatedTree, Real
 from aspartik.phylo.substitutions import JC
@@ -14,13 +14,13 @@ NUM_SITES = 4
 def make(rng: RNG, num_categories: int) -> tuple[HeteroLikelihood, DatedTree]:
     msa = MSA.random(4, NUM_SITES, TaxonSet.ranged_ints(4), rng)
     tree = DatedTree(msa.sequence_names(), rng)
-    clock = [Clock.Strict(Real(1.0))]
+    clock_rates = [Real(1.0)]
     return (
         HeteroLikelihood(
             msa=msa,
             tree=tree,
             substitutions=[JC() for _ in range(num_categories)],
-            clocks=clock * num_categories,
+            clock_rates=clock_rates * num_categories,
             calculator=Calculator.CPU(),
         ),
         tree,

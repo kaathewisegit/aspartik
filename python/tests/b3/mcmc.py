@@ -5,7 +5,7 @@ from aspartik.b3.config import MCMCConfig
 from aspartik.b3.operators import ScaleReal, TreeScale
 from aspartik.b3.priors import Bound
 from aspartik.data.msa import MSA
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import DNALikelihood
 from aspartik.phylo.parameters import DatedTree, Real
 from aspartik.phylo.substitutions import K80
@@ -28,7 +28,7 @@ def test_mcmc():
     likelihood = DNALikelihood(
         msa=msa,
         substitution=K80(Real(1.0)),
-        clock=Clock.Strict(Real(1.0)),
+        clock_rate=Real(1.0),
         tree=tree,
         calculator=Calculator.CPU(),
     )

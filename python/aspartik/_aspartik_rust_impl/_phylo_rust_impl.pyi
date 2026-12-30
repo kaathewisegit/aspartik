@@ -10,7 +10,6 @@ from aspartik.phylo.parameters import Scalable
 from ..data import TaxonSet
 from ..data.msa import MSA
 from ..data.tree import BinaryTree, TreeBuilder as NewickTree
-from ..distributions import Continuous
 from ..phylo.likelihoods import Likelihood
 from ..phylo.substitutions import Substitution4
 from ..rng import RNG
@@ -64,7 +63,7 @@ class DatedTree(Scalable):
     def total_length(self) -> float: ...
     def has_dated_tips(self) -> bool: ...
     def validate(self) -> None: ...
-    def to_binary(self, clock: Optional[Clock] = None) -> BinaryTree: ...
+    def to_binary(self) -> BinaryTree: ...
     def ola(self) -> list[int]: ...
     def internal_heights(self) -> list[float]: ...
     def depth(self, node: Node) -> int: ...
@@ -96,7 +95,7 @@ class DNALikelihood:
         self,
         msa: MSA,
         substitution: Substitution4,
-        clock: Clock,
+        clock_rate: Real,
         tree: DatedTree,
         calculator: Calculator,
     ): ...
@@ -112,7 +111,7 @@ class GammaLikelihood:
         substitution: Substitution4,
         num_categories: int,
         alpha: Real,
-        clock: Clock,
+        clock_rate: Real,
         tree: DatedTree,
         calculator: Calculator,
     ): ...
@@ -127,7 +126,7 @@ class HeteroLikelihood:
         msa: MSA,
         tree: DatedTree,
         substitutions: list[Substitution4],
-        clocks: list[Clock],
+        clock_rates: list[Real],
         calculator: Calculator,
     ): ...
     def likelihood(self) -> float: ...
@@ -150,7 +149,7 @@ class StateLikelihood:
         size: int,
         values: list[int],
         tree: DatedTree,
-        clock: Clock,
+        clock_rate: Real,
         substitution: Substitution4 | GenericSubstitution,
         scale_ln: int = 30,
     ): ...
@@ -237,13 +236,3 @@ class IntVector(Sized):
     def __setitem__(self, index: int, value: int): ...
     def __len__(self) -> int: ...
     def is_bound(self, lower: Optional[int], upper: Optional[int]) -> bool: ...
-
-class Clock:
-    @classmethod
-    def Strict(_cls, rate: Real) -> Clock: ...
-    @classmethod
-    def Relaxed(
-        _cls, rate_categories: ClassVector, distribution: Continuous
-    ) -> Clock: ...
-    @property
-    def rates(self) -> list[float]: ...

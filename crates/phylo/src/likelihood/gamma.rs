@@ -8,7 +8,6 @@ use super::{deduplicate, log_sum_exp};
 use crate::{
 	Transitions,
 	calculator::{Calculator, CalculatorConfig},
-	clock::PyClock,
 	parameters::{MutableTree, Parameter, PyDatedTree, PyReal, Real},
 	substitution::Substitution,
 };
@@ -22,7 +21,7 @@ pub struct GammaLikelihood {
 	weights: Vec<u32>,
 
 	substitution: Mutex<Substitution>,
-	clock: Py<PyClock>,
+	clock_rate: Py<PyReal>,
 	alpha: Py<PyReal>,
 	transitions: Mutex<Vec<Transitions>>,
 	tree: Py<PyDatedTree>,
@@ -45,7 +44,7 @@ impl GammaLikelihood {
 		substitution: Substitution,
 		num_categories: usize,
 		alpha: Py<PyReal>,
-		clock: Py<PyClock>,
+		clock_rate: Py<PyReal>,
 		calculator: CalculatorConfig,
 	) -> Result<Self> {
 		let (samples, weights, _) = deduplicate(msa.get());
@@ -72,7 +71,7 @@ impl GammaLikelihood {
 			calculators: Mutex::new(calculators),
 			weights,
 
-			clock,
+			clock_rate,
 			substitution: Mutex::new(substitution),
 			alpha,
 			transitions: Mutex::new(transitions),
@@ -106,7 +105,7 @@ impl GammaLikelihood {
 			return Ok(self.cache.load());
 		}
 		let mut transitions = self.transitions.lock();
-		let clock = self.clock.get().inner();
+		let clock_rate = self.clock_rate.get().read().value();
 		let mut substitution = self.substitution.lock();
 
 		let categories = self.categories.lock();
@@ -118,11 +117,9 @@ impl GammaLikelihood {
 			transition.update(
 				&tree,
 				&mut **substitution,
-				|edge| clock.get_rate(edge) * category,
+				clock_rate * category,
 			)?;
 		}
-
-		drop(clock);
 
 		self.launched_update.store(true);
 
@@ -159,11 +156,12 @@ impl GammaLikelihood {
 
 	pub(crate) fn update(&self) -> Result<()> {
 		let mut tree = self.tree.get().write();
-		let mut clock = self.clock.get().inner();
 		let mut substitution = self.substitution.lock();
 		let alpha = self.alpha.get().read();
 
-		clock.update(&mut tree)?;
+		if self.clock_rate.get().read().is_changed() {
+			tree.mark_all_edges_updated();
+		}
 
 		if substitution.update()? {
 			tree.mark_all_edges_updated();
@@ -189,7 +187,6 @@ impl GammaLikelihood {
 				transition.accept();
 			}
 			self.substitution.lock().accept();
-			self.clock.get().inner().accept();
 		}
 		self.launched_update.store(false);
 		Ok(())
@@ -205,7 +202,6 @@ impl GammaLikelihood {
 				transition.reject();
 			}
 			self.substitution.lock().reject();
-			self.clock.get().inner().reject();
 		}
 		self.launched_update.store(false);
 		Ok(())

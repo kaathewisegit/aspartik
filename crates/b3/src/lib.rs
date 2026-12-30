@@ -17,7 +17,6 @@ pub mod pymodule {
 	#[allow(unused_imports)]
 	use phylo::{
 		calculator::CalculatorConfig,
-		clock::PyClock,
 		likelihood::{
 			CompoundLikelihood, DnaLikelihood, GammaLikelihood,
 			HeteroLikelihood, StateLikelihood,

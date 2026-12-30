@@ -2,7 +2,6 @@
 
 pub mod beast_eigen;
 pub mod calculator;
-pub mod clock;
 pub mod likelihood;
 pub mod parameters;
 pub mod substitution;
@@ -19,7 +18,6 @@ pub mod pymodule {
 	#[pymodule_export]
 	use crate::{
 		calculator::CalculatorConfig,
-		clock::PyClock,
 		likelihood::{
 			CompoundLikelihood, DnaLikelihood, GammaLikelihood,
 			HeteroLikelihood, StateLikelihood,

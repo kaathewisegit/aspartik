@@ -1,7 +1,7 @@
 from utils.replicate import replicate_b3
 
 from aspartik.data.msa import MSA
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import DNALikelihood, Likelihood
 from aspartik.phylo.parameters import DatedTree, Real, RealVector
 from aspartik.phylo.substitutions import GTR
@@ -25,7 +25,7 @@ def test_replicate_likelihood():
         DNALikelihood(
             msa=msa,
             substitution=GTR(frequencies, rates),
-            clock=Clock.Strict(clock_rate),
+            clock_rate=clock_rate,
             tree=tree,
             calculator=Calculator.CPU().with_scale(scale),
         )
@@ -35,7 +35,7 @@ def test_replicate_likelihood():
         cuda_calculator = DNALikelihood(
             msa=msa,
             substitution=GTR(frequencies, rates),
-            clock=Clock.Strict(clock_rate),
+            clock_rate=clock_rate,
             tree=tree,
             calculator=Calculator.CUDAPropagations(),
         )

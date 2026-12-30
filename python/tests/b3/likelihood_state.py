@@ -8,7 +8,7 @@ from aspartik.b3.operators import Beast2NarrowExchange, SubtreeLeap, TreeScale
 from aspartik.data import DNANucleotide, TaxonSet
 from aspartik.data.msa import MSA
 from aspartik.distributions import Uniform
-from aspartik.phylo import Calculator, Clock
+from aspartik.phylo import Calculator
 from aspartik.phylo.likelihoods import (
     CompoundLikelihood,
     DNALikelihood,
@@ -52,7 +52,6 @@ class Trace(Callback):
 
 
 def make_states(msa: MSA, tree: DatedTree, scale_ln: int) -> Likelihood:
-    clock = Clock.Strict(Real(1.0))
     substitution = GenericSubstitution(RealVector(*FREQUENCIES), RealVector(*RATES))
     return CompoundLikelihood(
         *[
@@ -60,7 +59,7 @@ def make_states(msa: MSA, tree: DatedTree, scale_ln: int) -> Likelihood:
                 4,
                 site_values(msa, site),
                 tree,
-                clock,
+                Real(1.0),
                 substitution,
                 scale_ln=scale_ln,
             )
@@ -73,7 +72,7 @@ def make_dna(msa: MSA, tree: DatedTree, _: int) -> Likelihood:
     return DNALikelihood(
         msa=msa,
         substitution=GTR(RealVector(*FREQUENCIES), RealVector(*RATES)),
-        clock=Clock.Strict(Real(1.0)),
+        clock_rate=Real(1.0),
         tree=tree,
         calculator=Calculator.CPU(),
     )
@@ -119,10 +118,10 @@ def test_matches_dna(rng: RNG, scale_ln: int):
 
 def test_wrong_num_states(rng: RNG):
     tree = DatedTree(TaxonSet.ranged_ints(5), rng)
-    clock = Clock.Strict(Real(1.0))
+    clock_rate = Real(1.0)
     substitution = GenericSubstitution(RealVector(*FREQUENCIES), RealVector(*RATES))
     with pytest.raises(RuntimeError, match="4 states, but the data has 2"):
-        StateLikelihood(2, [0] * 5, tree, clock, substitution)
+        StateLikelihood(2, [0] * 5, tree, clock_rate, substitution)
 
 
 def test_wrong_num_rates():

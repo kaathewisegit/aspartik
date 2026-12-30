@@ -6,8 +6,7 @@ use super::{deduplicate, weighted_sum};
 use crate::{
 	Transitions,
 	calculator::{Calculator, CalculatorConfig},
-	clock::PyClock,
-	parameters::{MutableTree, Parameter, PyDatedTree},
+	parameters::{MutableTree, Parameter, PyDatedTree, PyReal},
 	substitution::Substitution,
 };
 use data::PyMsa;
@@ -23,7 +22,7 @@ pub struct DnaLikelihood {
 	weights: Vec<u32>,
 
 	substitution: Mutex<Substitution>,
-	clock: Py<PyClock>,
+	clock_rate: Py<PyReal>,
 	transitions: Mutex<Transitions>,
 	tree: Py<PyDatedTree>,
 
@@ -39,7 +38,7 @@ impl DnaLikelihood {
 		msa: Py<PyMsa>,
 		tree: Py<PyDatedTree>,
 		substitution: Substitution,
-		clock: Py<PyClock>,
+		clock_rate: Py<PyReal>,
 		calculator: CalculatorConfig,
 	) -> Result<Self> {
 		let (samples, weights, _) = deduplicate(msa.get());
@@ -53,7 +52,7 @@ impl DnaLikelihood {
 			weights,
 
 			substitution: Mutex::new(substitution),
-			clock,
+			clock_rate,
 			transitions: Mutex::new(transitions),
 			tree,
 
@@ -77,16 +76,14 @@ impl DnaLikelihood {
 			self.last.store(self.cache.load());
 			return Ok(self.cache.load());
 		}
-		let clock = self.clock.get().inner();
+		let clock_rate = self.clock_rate.get().read().value();
 		let mut substitution = self.substitution.lock();
 
 		self.transitions.lock().update(
 			&tree,
 			&mut **substitution,
-			|edge| clock.get_rate(edge),
+			clock_rate,
 		)?;
-
-		drop(clock);
 
 		self.launched_update.store(true);
 		let mut calculator = self.calculator.lock();
@@ -99,10 +96,11 @@ impl DnaLikelihood {
 
 	pub(crate) fn update(&self) -> Result<()> {
 		let mut tree = self.tree.get().write();
-		let mut clock = self.clock.get().inner();
 		let mut substitution = self.substitution.lock();
 
-		clock.update(&mut tree)?;
+		if self.clock_rate.get().read().is_changed() {
+			tree.mark_all_edges_updated();
+		}
 
 		if substitution.update()? {
 			tree.mark_all_edges_updated();
@@ -117,7 +115,6 @@ impl DnaLikelihood {
 			self.calculator.lock().accept()?;
 			self.transitions.lock().accept();
 			self.substitution.lock().accept();
-			self.clock.get().inner().accept();
 		}
 		self.launched_update.store(false);
 		Ok(())
@@ -128,7 +125,6 @@ impl DnaLikelihood {
 			self.calculator.lock().reject()?;
 			self.transitions.lock().reject();
 			self.substitution.lock().reject();
-			self.clock.get().inner().reject();
 		}
 		self.launched_update.store(false);
 		Ok(())
