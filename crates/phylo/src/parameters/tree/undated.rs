@@ -1,17 +1,23 @@
 use anyhow::{Result, bail, ensure};
 use bytemuck::cast_slice;
+use parking_lot::RwLock;
 use picoarrow::array::Array;
+use pyo3::{buffer::PyBuffer, prelude::*, pyclass, pymethods};
 use rand::{RngExt, seq::SliceRandom};
 
 use std::{cell::RefCell, collections::VecDeque};
 
-use crate::{likelihood::ReactiveTree, parameters::Parameter};
+use super::{InternalsIter, LeavesIter, NodesIter};
+use crate::{
+	impl_pyparameter_common, likelihood::ReactiveTree,
+	parameters::Parameter,
+};
 use bitmap::Bitmap;
 use data::{
-	TaxonSet,
+	PyTaxonSet, TaxonSet,
 	tree::{Internal, Leaf, Node, RootedTree, TOMBSTONE},
 };
-use rng::Rng;
+use rng::{PyRng, Rng};
 use sk::EpochBuf;
 use verbatim::{DynVerbatimWriter, VerbatimReader};
 
@@ -517,3 +523,226 @@ impl Parameter for UndatedTree {
 		Ok(())
 	}
 }
+
+#[derive(Debug)]
+#[pyclass(name = "UndatedTree", module = "aspartik.phylo", frozen)]
+pub struct PyUndatedTree {
+	inner: RwLock<UndatedTree>,
+}
+
+impl_pyparameter_common!(PyUndatedTree, UndatedTree, {
+	#[new]
+	fn new(names: PyTaxonSet, rng: Py<PyRng>) -> Result<Self> {
+		let tree = UndatedTree::new(names.0, &mut rng.get().inner())?;
+		let tree = Self {
+			inner: RwLock::new(tree),
+		};
+		Ok(tree)
+	}
+
+	/// Randomizes the tree structure
+	///
+	/// This methods creates a random [Prüfer sequence][wiki] and
+	/// rearranges the graph according to it.  Note that it will always the
+	/// internal node with the largest index (`num_nodes - 1`) the root.
+	///
+	/// [wiki]: https://en.wikipedia.org/wiki/Pr%C3%BCfer_sequence
+	fn set_random_edges(&self, rng: Py<PyRng>) {
+		self.write().set_random_edges(&mut rng.get().inner());
+	}
+
+	/// Randomizes the lengths of all edges
+	///
+	/// The root edge gets length 0.  Other edges get lengths distributed
+	/// uniformly between `diff` and `2 * diff`.
+	fn set_random_lengths(&self, diff: f64, rng: Py<PyRng>) {
+		self.write()
+			.set_random_lengths(diff, &mut rng.get().inner());
+	}
+
+	fn load_parts(
+		&self,
+		py: Python,
+		parents: PyBuffer<u32>,
+		lengths: PyBuffer<f64>,
+	) -> Result<()> {
+		let parents = parents.to_vec(py)?;
+		let lengths = lengths.to_vec(py)?;
+
+		let mut inner = self.write();
+		inner.load_parents(&parents)?;
+		inner.load_lengths(&lengths);
+
+		Ok(())
+	}
+
+	/// A list of all leaf names.
+	///
+	/// The order is the same as leaf indices: the first name is that of
+	/// `Leaf(0)`, the second one is `Leaf(1)`, and so on.
+	#[getter]
+	fn names(&self) -> PyTaxonSet {
+		PyTaxonSet(self.read().names().clone())
+	}
+
+	fn replace_child(
+		&self,
+		parent: Internal,
+		old_child: Node,
+		new_child: Node,
+	) -> Result<()> {
+		self.write().replace_child(parent, old_child, new_child)
+	}
+
+	/// Sets the length of the edge ending in `node`
+	fn set_length(&self, node: Node, length: f64) {
+		self.write().set_length(node, length);
+	}
+
+	/// Makes `node` the root of the tree
+	///
+	/// As the topology can be temporarily broken while the edges are being
+	/// swapped, `UndatedTree` can't automatically figure out which node is
+	/// the root one.  So, operators which change the root of the tree have
+	/// to update it manually.
+	fn set_root(&self, node: Internal) {
+		self.write().set_root(node);
+	}
+
+	/// Swaps the parents of nodes `a` and `b`
+	///
+	/// `a` and `b` must not be a descendant/ancestors and neither of them
+	/// can be a root node.  If `a` and `b` share the same parent, they
+	/// switch polarity (left child becomes the right child and visa
+	/// versa).
+	fn swap_parents(&self, a: Node, b: Node) -> Result<()> {
+		self.write().swap_parents(a, b)
+	}
+
+	/// Total number of nodes in the tree
+	#[getter]
+	pub fn num_nodes(&self) -> u32 {
+		self.read().num_nodes()
+	}
+
+	/// Number of internal nodes (those with children)
+	#[getter]
+	pub fn num_internals(&self) -> u32 {
+		self.read().num_internals()
+	}
+
+	/// Number of leaf nodes
+	#[getter]
+	fn num_leaves(&self) -> u32 {
+		self.read().num_leaves()
+	}
+
+	/// Total number of edges
+	#[getter]
+	pub fn num_edges(&self) -> u32 {
+		self.read().num_edges()
+	}
+
+	/// Returns `True` if the node is internal
+	fn is_internal(&self, node: Node) -> bool {
+		self.read().is_internal(node)
+	}
+
+	/// Returns `True` if the node is a leaf
+	fn is_leaf(&self, node: Node) -> bool {
+		self.read().is_leaf(node)
+	}
+
+	/// Returns the root node of the tree
+	///
+	/// Note that the root node might change after tree has been edited, so
+	/// the returned node is only guaranteed to be root as long as the tree
+	/// hasn't been edited.
+	#[getter]
+	pub fn root(&self) -> Internal {
+		self.read().root()
+	}
+
+	/// Returns the length of the edge ending in `node`
+	fn length_of(&self, node: Node) -> f64 {
+		self.read().edge_length(node.0)
+	}
+
+	/// Returns a tuple of the left and right children of `node`
+	fn children_of<'py>(
+		&self,
+		py: Python<'py>,
+		node: Internal,
+	) -> Result<(Bound<'py, PyAny>, Bound<'py, PyAny>)> {
+		let [left, right] = self.read().children_of(node);
+
+		let num_leaves = self.num_leaves();
+		let (left, right) = (
+			left.into_pyobject(py, num_leaves)?,
+			right.into_pyobject(py, num_leaves)?,
+		);
+
+		Ok((left, right))
+	}
+
+	/// Returns the index of an edge from `child` to its parent
+	fn edge_index(&self, child: Node) -> u32 {
+		self.read().edge_index(child)
+	}
+
+	/// Returns the length of `edge`
+	///
+	/// The length is the distance between the parent and the child nodes
+	/// of that edge
+	fn edge_length(&self, edge: u32) -> f64 {
+		self.read().edge_length(edge)
+	}
+
+	/// Returns the `(child, parent)` tuple corresponding to an edge
+	fn edge_nodes<'py>(
+		&self,
+		py: Python<'py>,
+		edge: u32,
+	) -> Result<(Bound<'py, PyAny>, Internal)> {
+		let inner = self.read();
+		let (node, internal) = inner.edge_nodes(edge);
+		let node = node.into_pyobject(py, inner.num_leaves())?;
+
+		Ok((node, internal))
+	}
+
+	/// Returns the parent of `node`, or `None` for the root node
+	fn parent_of(&self, node: Node) -> Option<Internal> {
+		self.read().parent_of(node)
+	}
+
+	/// The most recent common ancestor of `a` and `b`
+	fn mrca(&self, a: Node, b: Node) -> Node {
+		self.read().mrca(a, b)
+	}
+
+	/// An iterator over all of trees nodes
+	///
+	/// All of the `Leaf` nodes go before `Internal` ones.
+	fn nodes(&self) -> NodesIter {
+		let inner = self.read();
+		NodesIter::new(0, inner.num_nodes(), inner.num_leaves())
+	}
+
+	/// Returns an iterator over internal nodes.
+	fn internals(&self) -> InternalsIter {
+		let inner = self.read();
+		InternalsIter::new(inner.num_leaves(), inner.num_nodes())
+	}
+
+	/// Returns an iterator over all leaves.
+	fn leaves(&self) -> LeavesIter {
+		let inner = self.read();
+		LeavesIter::new(0, inner.num_leaves())
+	}
+
+	/// The total length of all tree edges
+	fn total_length(&self) -> f64 {
+		self.read().total_length()
+	}
+});

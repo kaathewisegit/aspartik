@@ -14,6 +14,7 @@ use std::{
 	collections::VecDeque,
 };
 
+use super::{InternalsIter, LeavesIter, NodesIter};
 use crate::{
 	clock::PyClock, impl_pyparameter_common, likelihood::ReactiveTree,
 	parameters::Parameter,
@@ -28,7 +29,7 @@ use data::{
 };
 use rng::{PyRng, Rng};
 use sk::EpochBuf;
-use util::{atomic::MonotonicU32, py_bail};
+use util::py_bail;
 use verbatim::{DynVerbatimWriter, VerbatimReader};
 
 thread_local! {
@@ -1008,73 +1009,6 @@ impl Parameter for DatedTree {
 	}
 }
 
-macro_rules! make_iterator {
-	($name: ident, $t: tt) => {
-		#[pyclass(frozen, module = "aspartik.phylo.tree")]
-		struct $name {
-			current: MonotonicU32,
-			end: u32,
-		}
-
-		impl $name {
-			fn new(start: u32, end: u32) -> Self {
-				Self {
-					current: start.into(),
-					end,
-				}
-			}
-		}
-
-		#[pymethods]
-		impl $name {
-			fn __iter__(this: PyRef<Self>) -> PyRef<Self> {
-				this
-			}
-
-			fn __next__(&self) -> Option<$t> {
-				let out = self.current.load();
-				if out == self.end {
-					return None;
-				}
-				self.current.add(1);
-				Some($t(out))
-			}
-		}
-	};
-}
-
-make_iterator!(InternalsIter, Internal);
-make_iterator!(LeavesIter, Leaf);
-
-#[pyclass(frozen, module = "aspartik.phylo.tree")]
-struct NodesIter {
-	current: MonotonicU32,
-	end: u32,
-	num_leaves: u32,
-}
-
-#[pymethods]
-impl NodesIter {
-	fn __iter__(this: PyRef<Self>) -> PyRef<Self> {
-		this
-	}
-
-	fn __next__<'py>(
-		&self,
-		py: Python<'py>,
-	) -> Result<Option<Bound<'py, PyAny>>> {
-		let current = self.current.load();
-		if current == self.end {
-			return Ok(None);
-		}
-		let out = Node(current);
-
-		self.current.add(1);
-
-		out.into_pyobject(py, self.num_leaves).map(Some)
-	}
-}
-
 #[derive(Debug)]
 #[pyclass(name = "DatedTree", module = "aspartik.phylo", frozen)]
 /// A bifuracting dated phylogenetic tree which supports epoch-versioning
@@ -1338,11 +1272,7 @@ impl_pyparameter_common!(PyDatedTree, DatedTree, {
 	///
 	/// All of the `Leaf` nodes go before `Internal` ones.
 	fn nodes(&self) -> NodesIter {
-		NodesIter {
-			current: 0.into(),
-			end: self.num_nodes(),
-			num_leaves: self.num_leaves(),
-		}
+		NodesIter::new(0, self.num_nodes(), self.num_leaves())
 	}
 
 	/// Returns an iterator over internal nodes.

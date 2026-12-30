@@ -26,7 +26,7 @@ pub mod pymodule {
 		},
 		parameters::{
 			MRCA, PyClassVector, PyDatedTree, PyIntVector, PyReal,
-			PyRealVector, Root,
+			PyRealVector, PyUndatedTree, Root,
 		},
 		substitution::{GTR, GenericSubstitution, HKY, JC, K80},
 	};

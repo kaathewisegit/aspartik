@@ -5,20 +5,18 @@ use pyo3::{ffi::PyObject, prelude::*};
 use verbatim::{DynVerbatimWriter, VerbatimReader};
 
 mod class_vector;
-mod dated_tree;
 mod int_vector;
 mod real;
 mod real_vector;
 mod referents;
-mod undated_tree;
+mod tree;
 
 pub use class_vector::{ClassVector, PyClassVector};
-pub use dated_tree::{DatedTree, PyDatedTree};
 pub use int_vector::{IntVector, PyIntVector};
 pub use real::{PyReal, Real};
 pub use real_vector::{PyRealVector, RealVector};
 pub use referents::{MRCA, Root};
-pub use undated_tree::UndatedTree;
+pub use tree::{DatedTree, PyDatedTree, PyUndatedTree, UndatedTree};
 
 pub trait Parameter {
 	fn is_changed(&self) -> bool;
@@ -92,6 +90,7 @@ pub enum PyParameter {
 	RealVector(Py<PyRealVector>),
 	IntVector(Py<PyIntVector>),
 	DatedTree(Py<PyDatedTree>),
+	UndatedTree(Py<PyUndatedTree>),
 }
 
 impl PyParameter {
@@ -102,6 +101,7 @@ impl PyParameter {
 			Self::RealVector(p) => p.clone_ref(py).into(),
 			Self::IntVector(p) => p.clone_ref(py).into(),
 			Self::DatedTree(p) => p.clone_ref(py).into(),
+			Self::UndatedTree(p) => p.clone_ref(py).into(),
 		}
 	}
 
@@ -112,6 +112,7 @@ impl PyParameter {
 			Self::RealVector(p) => p.as_ptr(),
 			Self::IntVector(p) => p.as_ptr(),
 			Self::DatedTree(p) => p.as_ptr(),
+			Self::UndatedTree(p) => p.as_ptr(),
 		}
 	}
 
@@ -138,6 +139,11 @@ impl PyParameter {
 				})
 			}
 			Self::DatedTree(p) => {
+				RwLockWriteGuard::map(p.get().write(), |m| {
+					m as &mut dyn Parameter
+				})
+			}
+			Self::UndatedTree(p) => {
 				RwLockWriteGuard::map(p.get().write(), |m| {
 					m as &mut dyn Parameter
 				})
