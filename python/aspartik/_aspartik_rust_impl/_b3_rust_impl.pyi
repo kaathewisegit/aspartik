@@ -21,7 +21,7 @@ type Likelihood = (
     | HeteroLikelihood
     | StateLikelihood
 )
-type Parameter = ClassVector | Real | RealVector | IntVector | DatedTree
+type Parameter = ClassVector | Real | RealVector | IntVector | DatedTree | UndatedTree
 type Substitution4 = JC | K80 | HKY | GTR
 
 class Proposal:
@@ -97,6 +97,18 @@ class FixedHeightSPR(Operator):
 
 class ClassvecFlip(Operator):
     def __init__(self, classvec: ClassVector, rng: RNG, weight: float): ...
+
+    # Operator
+    def parameters(self) -> list[Parameter]: ...
+    def propose(self) -> Proposal: ...
+    def set_tuning(self, parameter: float) -> None: ...
+    def get_tuning(self) -> float: ...
+
+@dataclass(slots=True)
+class ScaleEdge(Operator, TunableOperator):
+    tree: UndatedTree
+    rng: RNG
+    weight: float = 1
 
     # Operator
     def parameters(self) -> list[Parameter]: ...

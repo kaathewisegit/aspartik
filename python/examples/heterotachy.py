@@ -1,7 +1,7 @@
 from aspartik.b3 import MCMC, Calculator
 from aspartik.b3.callbacks import PrintLogger, TraceWriter
 from aspartik.b3.likelihoods import HeteroLikelihood
-from aspartik.b3.operators import DeltaExchange
+from aspartik.b3.operators import DeltaExchange, ScaleEdge, ScaleReal
 from aspartik.b3.optimizers import LinearOptimizer
 from aspartik.b3.parameters import Real, RealVector, UndatedTree
 from aspartik.b3.priors import SymmetricDirichlet
@@ -37,6 +37,8 @@ likelihood = HeteroLikelihood(
 )
 
 operators = [
+    ScaleEdge(tree, rng, weight=22),
+    *(ScaleReal(clock_rate, rng, weight=3) for clock_rate in clock_rates[1:]),
     *(DeltaExchange(rate, rng, weight=1) for rate in rates),
     *(DeltaExchange(freqs, rng, weight=3) for freqs in frequencies),
 ]
@@ -46,6 +48,10 @@ callbacks = [
     TraceWriter(
         {
             **{f"rates/{i}": rate for i, rate in enumerate(rates)},
+            **{
+                f"clock_rate/{i}": clock_rate
+                for i, clock_rate in enumerate(clock_rates)
+            },
             **{f"frequencies/{i}": freqs for i, freqs in enumerate(frequencies)},
             "heterotachy": likelihood,
         },
@@ -69,3 +75,4 @@ mcmc = MCMC(
 if __name__ == "__main__":
     run_from_cmdline(mcmc)
     print(tree.to_binary().to_newick())
+    print([f"{float(clock_rate):.3g}" for clock_rate in clock_rates])

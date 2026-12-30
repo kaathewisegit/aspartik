@@ -24,10 +24,12 @@ use verbatim::{DynVerbatimWriter, VerbatimReader};
 
 mod classvec_flip;
 mod fhspr;
+mod scale_edge;
 mod subtree_leap;
 
 pub use classvec_flip::ClassvecFlip;
 pub use fhspr::FixedHeightSPR;
+pub use scale_edge::ScaleEdge;
 pub use subtree_leap::SubtreeLeap;
 
 /// A result of the move proposed by an operator

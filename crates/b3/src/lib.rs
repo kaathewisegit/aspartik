@@ -46,7 +46,8 @@ pub mod pymodule {
 		callback::{OperatorStats, TraceWriter},
 		mcmc::Mcmc,
 		operators::{
-			ClassvecFlip, FixedHeightSPR, Proposal, SubtreeLeap,
+			ClassvecFlip, FixedHeightSPR, Proposal, ScaleEdge,
+			SubtreeLeap,
 		},
 		priors::{
 			BayesianSkyline, Biceps, BirthDeathSkyline, BoundInt,

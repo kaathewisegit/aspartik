@@ -12,7 +12,7 @@ from .._aspartik_rust_impl._b3_rust_impl import (
 )
 from ..data.tree import Internal as Internal, Leaf as Leaf
 
-type Parameter = ClassVector | Real | RealVector | IntVector | DatedTree
+type Parameter = ClassVector | Real | RealVector | IntVector | DatedTree | UndatedTree
 
 
 @runtime_checkable
