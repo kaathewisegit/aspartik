@@ -181,21 +181,14 @@ pub trait RootedTree {
 	where
 		Self: Sized,
 	{
-		Postorder {
-			tree: self,
-			stack: vec![*self.root()],
-			prev: None,
-		}
+		Postorder::new(self, *self.root())
 	}
 
 	fn preorder(&self) -> Preorder<'_, Self>
 	where
 		Self: Sized,
 	{
-		Preorder {
-			tree: self,
-			stack: vec![*self.root()],
-		}
+		Preorder::new(self, *self.root())
 	}
 }
 
@@ -287,6 +280,16 @@ pub struct Postorder<'a, T> {
 	prev: Option<Node>,
 }
 
+impl<'a, T> Postorder<'a, T> {
+	pub fn new(tree: &'a T, node: Node) -> Self {
+		Self {
+			tree,
+			stack: vec![node],
+			prev: None,
+		}
+	}
+}
+
 impl<T: RootedTree> Iterator for Postorder<'_, T> {
 	type Item = Node;
 
@@ -321,6 +324,15 @@ pub struct Preorder<'a, T> {
 	stack: Vec<Node>,
 }
 
+impl<'a, T> Preorder<'a, T> {
+	pub fn new(tree: &'a T, node: Node) -> Self {
+		Self {
+			tree,
+			stack: vec![node],
+		}
+	}
+}
+
 impl<T: RootedTree> Iterator for Preorder<'_, T> {
 	type Item = Node;
 
@@ -332,6 +344,7 @@ impl<T: RootedTree> Iterator for Preorder<'_, T> {
 				.children_of(internal)
 				.as_ref()
 				.iter()
+				.rev()
 				.copied());
 		}
 		Some(node)

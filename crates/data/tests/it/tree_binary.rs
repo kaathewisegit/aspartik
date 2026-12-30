@@ -7,7 +7,10 @@ use rand_pcg::Pcg64;
 
 use data::{
 	TaxonSet,
-	tree::{BinaryTree, Node, RootedTree, triplet_distance_matrix},
+	tree::{
+		BinaryTree, Node, Postorder, Preorder, RootedTree, TreeBuilder,
+		triplet_distance_matrix,
+	},
 };
 
 #[test]
@@ -172,4 +175,45 @@ fn triplet_leaf_counts() {
 			.as_slice(),
 		[0; 4]
 	);
+}
+
+fn traversal_test_tree() -> TreeBuilder {
+	let mut builder = TreeBuilder::new();
+
+	let root = builder.root();
+	let left = builder.add_node("left", 1.0, root);
+	let right = builder.add_node("right", 2.5, root);
+	builder.add_node("left_left", 0.5, left);
+	builder.add_node("left_right", 1.5, left);
+
+	assert_eq!(left, Node(1));
+	assert_eq!(right, Node(2));
+	builder
+}
+
+#[test]
+fn postorder_traversal() {
+	let tree = traversal_test_tree();
+
+	let order: Vec<Node> = tree.postorder().collect();
+	assert_eq!(order, vec![Node(3), Node(4), Node(1), Node(2), Node(0)]);
+}
+
+#[test]
+fn preorder_traversal() {
+	let tree = traversal_test_tree();
+
+	let order: Vec<Node> = tree.preorder().collect();
+	assert_eq!(order, vec![Node(0), Node(1), Node(3), Node(4), Node(2)]);
+}
+
+#[test]
+fn traversal_from_non_root() {
+	let tree = traversal_test_tree();
+
+	let postorder: Vec<Node> = Postorder::new(&tree, Node(1)).collect();
+	assert_eq!(postorder, vec![Node(3), Node(4), Node(1)]);
+
+	let preorder: Vec<Node> = Preorder::new(&tree, Node(1)).collect();
+	assert_eq!(preorder, vec![Node(1), Node(3), Node(4)]);
 }
