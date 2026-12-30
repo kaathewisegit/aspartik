@@ -1,5 +1,5 @@
+from aspartik.b3.parameters import DatedTree
 from aspartik.data.tree import Internal, Node
-from aspartik.phylo.parameters import DatedTree
 
 from ...rng import RNG
 

@@ -2,7 +2,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Literal
 
-from aspartik.phylo.parameters import Parameter, Real
+from aspartik.b3.parameters import Parameter, Real
 
 from ...distributions import Uniform
 from ...rng import RNG

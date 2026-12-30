@@ -18,14 +18,14 @@ use std::{
 	path::PathBuf,
 };
 
-use crate::{mcmc::Mcmc, priors::PyPrior};
-use phylo::{
+use crate::{
 	likelihood::{HeteroLikelihood, StateLikelihood},
 	parameters::{
 		MutableTree, PyClassVector, PyDatedTree, PyIntVector, PyReal,
 		PyRealVector,
 	},
 };
+use crate::{mcmc::Mcmc, priors::PyPrior};
 use util::seconds_since_unix;
 
 type NodePartials = ArrayFixedSizeList<ArrayF64<NonNullable>, NonNullable>;

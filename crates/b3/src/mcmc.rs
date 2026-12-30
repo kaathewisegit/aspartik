@@ -10,7 +10,7 @@ use crate::{
 	operators::{Proposal, PyOperator, Scheduler},
 	priors::PyPrior,
 };
-use phylo::{likelihood::Likelihood, parameters::PyParameter};
+use crate::{likelihood::Likelihood, parameters::PyParameter};
 use rng::PyRng;
 use util::{atomic::MonotonicF64, seconds_since_unix, time};
 use verbatim::{DynVerbatimWriter, VerbatimReader, VerbatimWriter};

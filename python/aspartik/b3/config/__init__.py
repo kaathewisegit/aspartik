@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass, field
 from typing import Literal, Optional
 
-from aspartik.b3 import MCMC
+from aspartik.b3 import MCMC, Calculator
 from aspartik.b3.callbacks import (
     OperatorStats,
     PrintLogger,
@@ -13,6 +13,7 @@ from aspartik.b3.callbacks import (
     Timer,
     TraceWriter,
 )
+from aspartik.b3.likelihoods import DNALikelihood
 from aspartik.b3.operators import (
     BeastNarrowExchange,
     BeastWideExchange,
@@ -30,6 +31,7 @@ from aspartik.b3.operators import (
     UpDown,
 )
 from aspartik.b3.optimizers import Optimizer
+from aspartik.b3.parameters import DatedTree, IntVector, Real, RealVector
 from aspartik.b3.priors import (
     BICEPS,
     BayesianSkyline,
@@ -42,6 +44,7 @@ from aspartik.b3.priors import (
     SymmetricDirichlet,
     Yule,
 )
+from aspartik.b3.substitutions import GTR, HKY, JC, K80
 from aspartik.b3.utils import print_operator_stats, print_operator_timings
 from aspartik.data.msa import MSA
 from aspartik.distributions import (
@@ -53,10 +56,6 @@ from aspartik.distributions import (
     Normal,
     Uniform,
 )
-from aspartik.phylo import Calculator
-from aspartik.phylo.likelihoods import DNALikelihood
-from aspartik.phylo.parameters import DatedTree, IntVector, Real, RealVector
-from aspartik.phylo.substitutions import GTR, HKY, JC, K80
 from aspartik.rng import RNG
 
 

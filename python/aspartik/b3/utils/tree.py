@@ -9,7 +9,7 @@ except ModuleNotFoundError as e:
 from pathlib import Path
 from typing import TextIO
 
-from aspartik.phylo.parameters import DatedTree
+from aspartik.b3.parameters import DatedTree
 
 from ...data import TaxonSet
 from ...rng import RNG

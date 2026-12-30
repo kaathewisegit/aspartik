@@ -2,7 +2,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Optional
 
-from aspartik.phylo.parameters import DatedTree
+from aspartik.b3.parameters import DatedTree
 
 from .._aspartik_rust_impl._b3_rust_impl import (
     OperatorStats as OperatorStats,

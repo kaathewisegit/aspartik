@@ -1,6 +1,6 @@
 use pyo3::prelude::*;
 
-use phylo::parameters::{Parameter, PyIntVector, PyReal, PyRealVector};
+use crate::parameters::{Parameter, PyIntVector, PyReal, PyRealVector};
 
 #[derive(Debug)]
 enum BoundParam {

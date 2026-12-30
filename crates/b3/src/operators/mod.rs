@@ -14,7 +14,7 @@ use std::{
 };
 
 use crate::mcmc::StepResult;
-use phylo::parameters::PyParameter;
+use crate::parameters::PyParameter;
 use rng::Rng;
 use util::{
 	atomic::MonotonicU32, py_bail, py_call_method, py_check_method,

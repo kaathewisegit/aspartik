@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from math import log
 
+from aspartik.b3.parameters import DatedTree, Parameter
 from aspartik.data.tree import Internal
-from aspartik.phylo.parameters import DatedTree, Parameter
 
 from ...rng import RNG
 from .. import Operator, Proposal

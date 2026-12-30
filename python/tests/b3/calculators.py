@@ -1,8 +1,8 @@
+from aspartik.b3 import Calculator
+from aspartik.b3.likelihoods import DNALikelihood
+from aspartik.b3.parameters import DatedTree, Real, RealVector
+from aspartik.b3.substitutions import HKY
 from aspartik.data.msa import MSA
-from aspartik.phylo import Calculator
-from aspartik.phylo.likelihoods import DNALikelihood
-from aspartik.phylo.parameters import DatedTree, Real, RealVector
-from aspartik.phylo.substitutions import HKY
 from aspartik.rng import RNG
 
 

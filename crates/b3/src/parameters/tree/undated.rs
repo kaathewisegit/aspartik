@@ -406,7 +406,7 @@ impl Parameter for UndatedTree {
 }
 
 #[derive(Debug)]
-#[pyclass(name = "UndatedTree", module = "aspartik.phylo", frozen)]
+#[pyclass(name = "UndatedTree", module = "aspartik.b3", frozen)]
 pub struct PyUndatedTree {
 	inner: RwLock<UndatedTree>,
 }

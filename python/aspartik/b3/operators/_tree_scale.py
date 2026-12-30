@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from math import log
 
-from aspartik.phylo.parameters import DatedTree, Parameter
+from aspartik.b3.parameters import DatedTree, Parameter
 
 from ...rng import RNG
 from .. import Operator, Proposal, TunableOperator

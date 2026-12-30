@@ -3,8 +3,8 @@ use parking_lot::Mutex;
 use pyo3::prelude::*;
 
 use super::coalescent::Intervals;
+use crate::parameters::{PyDatedTree, PyReal};
 use data::tree::RootedTree;
-use phylo::parameters::{PyDatedTree, PyReal};
 
 #[derive(Debug)]
 #[pyclass(module = "aspartik.b3.priors", name = "BICEPS", frozen)]

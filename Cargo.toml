@@ -6,12 +6,10 @@ members = [
 	"crates/bitmap",
 	"crates/data",
 	"crates/distributions",
-	"crates/ml",
 	"crates/rng",
 	"crates/sk",
 	"crates/util",
 	"crates/verbatim",
-	"crates/phylo",
 ]
 
 [workspace.package]
@@ -50,12 +48,10 @@ b3 = { version = "0.1.0-alpha.25", path = "crates/b3" }
 bitmap = { version = "0.1.0-alpha.25", path = "crates/bitmap" }
 data = { version = "0.1.0-alpha.25", path = "crates/data" }
 distributions = { version = "0.1.0-alpha.25", path = "crates/distributions" }
-ml = { version = "0.1.0-alpha.25", path = "crates/ml" }
 rng = { version = "0.1.0-alpha.25", path = "crates/rng" }
 sk = { version = "0.1.0-alpha.25", path = "crates/sk" }
 util = { version = "0.1.0-alpha.25", path = "crates/util" }
 verbatim = { version = "0.1.0-alpha.25", path = "crates/verbatim" }
-phylo = { version = "0.1.0-alpha.25", path = "crates/phylo" }
 
 [workspace.lints.clippy]
 branches_sharing_code = "warn"

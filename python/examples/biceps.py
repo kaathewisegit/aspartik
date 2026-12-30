@@ -1,7 +1,8 @@
 from datetime import datetime
 
-from aspartik.b3 import MCMC
+from aspartik.b3 import MCMC, Calculator
 from aspartik.b3.callbacks import PrintLogger, TraceWriter
+from aspartik.b3.likelihoods import DNALikelihood
 from aspartik.b3.operators import (
     DeltaExchange,
     FixedHeightSPR,
@@ -10,18 +11,16 @@ from aspartik.b3.operators import (
     SubtreeLeap,
 )
 from aspartik.b3.optimizers import LinearOptimizer
+from aspartik.b3.parameters import DatedTree, Real, RealVector
 from aspartik.b3.priors import (
     BICEPS,
     Distribution,
     SymmetricDirichlet,
 )
+from aspartik.b3.substitutions import GTR
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
 from aspartik.distributions import Laplace, Normal
-from aspartik.phylo import Calculator
-from aspartik.phylo.likelihoods import DNALikelihood
-from aspartik.phylo.parameters import DatedTree, Real, RealVector
-from aspartik.phylo.substitutions import GTR
 from aspartik.rng import RNG
 
 msa = MSA.from_fasta_file("data/alignments/b.1.1.7.fasta")

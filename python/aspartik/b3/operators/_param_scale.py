@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from math import log
 
-from aspartik.phylo.parameters import Parameter, Real, RealVector
+from aspartik.b3.parameters import Parameter, Real, RealVector
 
 from ...rng import RNG
 from .. import Operator, Proposal, TunableOperator

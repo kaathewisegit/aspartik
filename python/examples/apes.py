@@ -2,13 +2,14 @@
 <https://beast.community/first_tutorial>
 """
 
-from aspartik.b3 import MCMC
+from aspartik.b3 import MCMC, Calculator
 from aspartik.b3.callbacks import (
     OperatorStats,
     PrintLogger,
     StateCheckpoint,
     TraceWriter,
 )
+from aspartik.b3.likelihoods import DNALikelihood
 from aspartik.b3.operators import (
     BeastNarrowExchange,
     BeastWideExchange,
@@ -19,14 +20,12 @@ from aspartik.b3.operators import (
     SubtreeSlide,
     TreeScale,
 )
+from aspartik.b3.parameters import DatedTree, Real, RealVector
 from aspartik.b3.priors import ConstantPopulation, Distribution
+from aspartik.b3.substitutions import HKY
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
 from aspartik.distributions import Gamma, LogNormal, Uniform
-from aspartik.phylo import Calculator
-from aspartik.phylo.likelihoods import DNALikelihood
-from aspartik.phylo.parameters import DatedTree, Real, RealVector
-from aspartik.phylo.substitutions import HKY
 from aspartik.rng import RNG
 
 msa = MSA.from_fasta_file("data/alignments/apes.fasta")

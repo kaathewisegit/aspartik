@@ -5,8 +5,9 @@ tutorial][l].
 [l]: https://beast.community/workshop_influenza_phylodynamics
 """
 
-from aspartik.b3 import MCMC
+from aspartik.b3 import MCMC, Calculator
 from aspartik.b3.callbacks import PrintLogger, StateCheckpoint, TraceWriter
+from aspartik.b3.likelihoods import DNALikelihood
 from aspartik.b3.operators import (
     DeltaExchange,
     FixedHeightSPR,
@@ -15,18 +16,16 @@ from aspartik.b3.operators import (
     SubtreeLeap,
     UpDown,
 )
+from aspartik.b3.parameters import DatedTree, Real, RealVector
 from aspartik.b3.priors import (
     Distribution,
     ExponentialGrowth,
     SymmetricDirichlet,
 )
+from aspartik.b3.substitutions import GTR
 from aspartik.b3.utils import run_from_cmdline
 from aspartik.data.msa import MSA
 from aspartik.distributions import Gamma, Laplace, Normal
-from aspartik.phylo import Calculator
-from aspartik.phylo.likelihoods import DNALikelihood
-from aspartik.phylo.parameters import DatedTree, Real, RealVector
-from aspartik.phylo.substitutions import GTR
 from aspartik.rng import RNG
 
 msa = MSA.from_fasta_file("data/alignments/H1N1pdm_2009.fasta")

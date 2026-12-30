@@ -3,7 +3,7 @@ use data::tree::RootedTree;
 use parking_lot::Mutex;
 use pyo3::prelude::*;
 
-use phylo::parameters::{
+use crate::parameters::{
 	DatedTree, MutableTree, PyDatedTree, PyReal, PyRealVector,
 };
 

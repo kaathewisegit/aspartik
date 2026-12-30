@@ -1,8 +1,8 @@
 use anyhow::Result;
 use pyo3::prelude::*;
 
+use crate::parameters::{MutableTree, PyDatedTree, PyReal};
 use data::tree::RootedTree;
-use phylo::parameters::{MutableTree, PyDatedTree, PyReal};
 
 /// Uncalibrated Yule birth-rate model
 #[derive(Debug)]

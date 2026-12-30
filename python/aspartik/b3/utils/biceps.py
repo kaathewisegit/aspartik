@@ -9,9 +9,9 @@ try:
 except ModuleNotFoundError as e:
     raise_import(e)
 
+from aspartik.b3.parameters import DatedTree, Real
 from aspartik.b3.priors import BICEPS
 from aspartik.data import TaxonSet
-from aspartik.phylo.parameters import DatedTree, Real
 from aspartik.rng import RNG
 
 from .skyline import _hpd_2d, _validate_num_samples

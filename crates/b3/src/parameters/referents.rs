@@ -5,7 +5,7 @@ use data::tree::RootedTree;
 use util::py_bail;
 
 /// Reference to the root node of a tree
-#[pyclass(module = "aspartik.phylo.parameters", frozen)]
+#[pyclass(module = "aspartik.b3.parameters", frozen)]
 pub struct Root {
 	tree: Py<PyDatedTree>,
 }
@@ -29,7 +29,7 @@ impl Root {
 }
 
 /// Reference to the most recent common ancestor of a set of nodes
-#[pyclass(module = "aspartik.phylo.parameters", frozen)]
+#[pyclass(module = "aspartik.b3.parameters", frozen)]
 pub struct MRCA {
 	tree: Py<PyDatedTree>,
 	nodes: Vec<Node>,

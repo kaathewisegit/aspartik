@@ -17,7 +17,7 @@ pub use undated::{PyUndatedTree, UndatedTree};
 
 macro_rules! make_iterator {
 	($name: ident, $t: tt) => {
-		#[pyclass(frozen, module = "aspartik.phylo.tree")]
+		#[pyclass(frozen, module = "aspartik.b3.tree")]
 		pub(super) struct $name {
 			current: MonotonicU32,
 			end: u32,
@@ -322,7 +322,7 @@ pub trait MutableTree: BifurcatingTree {
 make_iterator!(InternalsIter, Internal);
 make_iterator!(LeavesIter, Leaf);
 
-#[pyclass(frozen, module = "aspartik.phylo.tree")]
+#[pyclass(frozen, module = "aspartik.b3.tree")]
 pub(super) struct NodesIter {
 	current: MonotonicU32,
 	end: u32,

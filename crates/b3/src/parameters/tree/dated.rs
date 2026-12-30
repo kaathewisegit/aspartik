@@ -729,7 +729,7 @@ impl Parameter for DatedTree {
 }
 
 #[derive(Debug)]
-#[pyclass(name = "DatedTree", module = "aspartik.phylo", frozen)]
+#[pyclass(name = "DatedTree", module = "aspartik.b3", frozen)]
 /// A bifuracting dated phylogenetic tree which supports epoch-versioning
 ///
 /// - "Dated" means that in this tree each node has a certain height and edge

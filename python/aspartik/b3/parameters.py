@@ -1,6 +1,6 @@
 from typing import Protocol, runtime_checkable
 
-from .._aspartik_rust_impl._phylo_rust_impl import (
+from .._aspartik_rust_impl._b3_rust_impl import (
     MRCA as MRCA,
     ClassVector as ClassVector,
     DatedTree as DatedTree,

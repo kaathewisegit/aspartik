@@ -48,8 +48,6 @@ dependencies = [
  "b3",
  "data",
  "distributions",
- "ml",
- "phylo",
  "pyo3",
  "rng",
 ]
@@ -59,17 +57,25 @@ name = "b3"
 version = "0.1.0-alpha.25"
 dependencies = [
  "anyhow",
+ "bitmap",
+ "blake3",
  "bytemuck",
+ "computare-buffer",
  "computare-distributions",
+ "computare-linalg",
  "computare-special",
+ "cudarc",
  "data",
  "distributions",
+ "fearless_simd",
+ "fearless_simd_macros",
+ "fork_union",
  "parking_lot",
- "phylo",
  "picoarrow",
  "pyo3",
  "rand",
  "rng",
+ "sk",
  "util",
  "verbatim",
 ]
@@ -417,16 +423,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
-name = "ml"
-version = "0.1.0-alpha.25"
-dependencies = [
- "phylo",
- "pyo3",
- "rng",
- "util",
-]
-
-[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -452,32 +448,6 @@ dependencies = [
  "redox_syscall",
  "smallvec 1.16.7",
  "windows-link",
-]
-
-[[package]]
-name = "phylo"
-version = "0.1.0-alpha.25"
-dependencies = [
- "anyhow",
- "bitmap",
- "blake3",
- "bytemuck",
- "computare-buffer",
- "computare-distributions",
- "computare-linalg",
- "cudarc",
- "data",
- "fearless_simd",
- "fearless_simd_macros",
- "fork_union",
- "parking_lot",
- "picoarrow",
- "pyo3",
- "rand",
- "rng",
- "sk",
- "util",
- "verbatim",
 ]
 
 [[package]]

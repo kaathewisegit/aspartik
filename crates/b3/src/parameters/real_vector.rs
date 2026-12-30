@@ -11,13 +11,13 @@ use util::py_bail;
 use verbatim::{DynVerbatimWriter, VerbatimReader};
 
 #[derive(Debug, Clone)]
-pub struct IntVector {
-	values: EpochBuf<i64>,
+pub struct RealVector {
+	values: EpochBuf<f64>,
 }
 
 #[expect(clippy::len_without_is_empty)]
-impl IntVector {
-	pub fn new(values: Vec<i64>) -> Self {
+impl RealVector {
+	pub fn new(values: Vec<f64>) -> Self {
 		Self {
 			values: values.into(),
 		}
@@ -27,24 +27,24 @@ impl IntVector {
 		self.values.len()
 	}
 
-	pub fn set(&mut self, index: usize, value: i64) {
+	pub fn set(&mut self, index: usize, value: f64) {
 		self.values[index] = value;
 	}
 
-	pub fn iter(&self) -> Iter<'_, i64> {
+	pub fn iter(&self) -> Iter<'_, f64> {
 		self.values.iter()
 	}
 }
 
-impl Index<usize> for IntVector {
-	type Output = i64;
+impl Index<usize> for RealVector {
+	type Output = f64;
 
-	fn index(&self, index: usize) -> &i64 {
+	fn index(&self, index: usize) -> &f64 {
 		&self.values[index]
 	}
 }
 
-impl Parameter for IntVector {
+impl Parameter for RealVector {
 	fn is_changed(&self) -> bool {
 		self.values.is_changed()
 	}
@@ -62,12 +62,12 @@ impl Parameter for IntVector {
 		reader: &mut VerbatimReader<&mut &[u8]>,
 	) -> Result<()> {
 		for i in 0..self.len() {
-			self.set(i, 0);
+			self.set(i, f64::NAN);
 		}
 		self.accept();
 
 		for i in 0..self.len() {
-			let value = reader.read_i64()?;
+			let value = reader.read_f64()?;
 			self.set(i, value);
 		}
 
@@ -76,50 +76,47 @@ impl Parameter for IntVector {
 
 	fn dump(&self, writer: &mut DynVerbatimWriter<'_>) -> Result<()> {
 		for i in 0..self.len() {
-			writer.write_i64(self[i])?;
+			writer.write_f64(self[i])?;
 		}
 		Ok(())
 	}
 }
 
-#[pyclass(name = "IntVector", module = "aspartik.phylo.parameters", frozen)]
-pub struct PyIntVector {
-	inner: RwLock<IntVector>,
+#[pyclass(name = "RealVector", module = "aspartik.b3.parameters", frozen)]
+pub struct PyRealVector {
+	inner: RwLock<RealVector>,
 }
 
-impl_pyparameter_common!(PyIntVector, IntVector, {
+impl_pyparameter_common!(PyRealVector, RealVector, {
 	#[new]
 	#[pyo3(signature = (*values))]
-	fn new(values: Vec<i64>) -> Result<Self> {
+	fn new(values: Vec<f64>) -> Result<Self> {
 		Ok(Self {
-			inner: RwLock::new(IntVector::new(values)),
+			inner: RwLock::new(RealVector::new(values)),
 		})
 	}
 
 	#[classmethod]
-	fn repeat(_cls: Py<PyType>, value: i64, length: usize) -> Result<Self> {
+	fn repeat(_cls: Py<PyType>, value: f64, length: usize) -> Result<Self> {
 		Ok(Self {
-			inner: RwLock::new(IntVector::new(vec![value; length])),
+			inner: RwLock::new(RealVector::new(vec![
+				value;
+				length
+			])),
 		})
 	}
 
-	fn is_bound(&self, lower: Option<i64>, upper: Option<i64>) -> bool {
+	fn is_bound(&self, lower: f64, upper: f64) -> bool {
 		let this = &*self.read();
-		let mut out = true;
-		if let Some(lower) = lower {
-			out = this.values.iter().all(|&v| v >= lower);
-		}
-		if let Some(upper) = upper {
-			out &= this.values.iter().all(|&v| v < upper);
-		}
-		out
+		this.values.iter().all(|&v| v >= lower)
+			&& this.values.iter().all(|&v| v < upper)
 	}
 
 	fn __len__(&self) -> usize {
 		self.read().len()
 	}
 
-	fn __getitem__(&self, index: usize) -> PyResult<i64> {
+	fn __getitem__(&self, index: usize) -> PyResult<f64> {
 		let inner = &*self.read();
 		if index >= inner.len() {
 			py_bail!(PyIndexError, "Index out of bounds")
@@ -128,7 +125,7 @@ impl_pyparameter_common!(PyIntVector, IntVector, {
 		Ok(inner.values[index])
 	}
 
-	fn __setitem__(&self, index: usize, value: i64) {
+	fn __setitem__(&self, index: usize, value: f64) {
 		self.write().set(index, value);
 	}
 
@@ -138,10 +135,23 @@ impl_pyparameter_common!(PyIntVector, IntVector, {
 		for i in 0..inner.len() {
 			write!(out, "{}", inner[i])?;
 			if i != inner.len() - 1 {
-				out.push_str(", ");
+				write!(out, ", ")?;
 			}
 		}
 		out.push(')');
 		Ok(out)
+	}
+
+	fn __eq__(&self, other: Vec<f64>) -> bool {
+		let inner = self.read();
+		if inner.len() != other.len() {
+			return false;
+		}
+		for i in 0..inner.len() {
+			if inner[i] != other[i] {
+				return false;
+			}
+		}
+		true
 	}
 });
