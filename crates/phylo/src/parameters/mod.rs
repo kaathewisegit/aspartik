@@ -10,6 +10,7 @@ mod int_vector;
 mod real;
 mod real_vector;
 mod referents;
+mod undated_tree;
 
 pub use class_vector::{ClassVector, PyClassVector};
 pub use dated_tree::{DatedTree, PyDatedTree};
@@ -17,6 +18,7 @@ pub use int_vector::{IntVector, PyIntVector};
 pub use real::{PyReal, Real};
 pub use real_vector::{PyRealVector, RealVector};
 pub use referents::{MRCA, Root};
+pub use undated_tree::UndatedTree;
 
 pub trait Parameter {
 	fn is_changed(&self) -> bool;
