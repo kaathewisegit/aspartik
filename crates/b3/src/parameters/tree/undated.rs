@@ -1,11 +1,16 @@
 use anyhow::{Result, ensure};
 use bytemuck::cast_slice;
+use computare_buffer::Buffer;
 use parking_lot::RwLock;
-use picoarrow::array::Array;
+use picoarrow::array::{Array, ArrayUtf8, Nullable};
 use pyo3::{buffer::PyBuffer, prelude::*, pyclass, pymethods};
 use rand::{RngExt, seq::SliceRandom};
 
-use std::{cell::RefCell, collections::VecDeque};
+use std::{
+	cell::RefCell,
+	cmp::{max, min},
+	collections::VecDeque,
+};
 
 use super::{InternalsIter, LeavesIter, MutableTree, NodesIter};
 use crate::{
@@ -15,7 +20,10 @@ use crate::{
 use bitmap::Bitmap;
 use data::{
 	PyTaxonSet, TaxonSet,
-	tree::{BifurcatingTree, Internal, Node, RootedTree, TOMBSTONE},
+	tree::{
+		BifurcatingTree, BinaryTree, Internal, Node, RootedTree,
+		TOMBSTONE, python::PyBinaryTree,
+	},
 };
 use rng::{PyRng, Rng};
 use sk::EpochBuf;
@@ -196,6 +204,30 @@ impl UndatedTree {
 
 	fn load_lengths(&mut self, lengths: &[f64]) {
 		self.lengths.slice_mut().copy_from_slice(lengths);
+	}
+
+	fn to_binary(&self) -> BinaryTree {
+		let num_leaves = self.num_leaves();
+		let num_internals = self.num_internals();
+
+		let mut children = Buffer::from_slice(&self.children);
+		let (pairs, _) = children.as_chunks_mut::<2>();
+		for pair in pairs {
+			*pair = [min(pair[0], pair[1]), max(pair[0], pair[1])];
+		}
+
+		let mut internal_names = ArrayUtf8::<Nullable>::new();
+		internal_names.push_nulls(num_internals as usize);
+
+		BinaryTree::new(
+			num_leaves,
+			self.root().0,
+			children,
+			Buffer::from_slice(&self.parents),
+			Buffer::from_slice(&self.lengths),
+			self.names.clone(),
+			internal_names,
+		)
 	}
 }
 
@@ -635,5 +667,9 @@ impl_pyparameter_common!(PyUndatedTree, UndatedTree, {
 	/// The total length of all tree edges
 	fn total_length(&self) -> f64 {
 		self.read().total_length()
+	}
+
+	fn to_binary(&self) -> PyBinaryTree {
+		PyBinaryTree::from(self.read().to_binary())
 	}
 });

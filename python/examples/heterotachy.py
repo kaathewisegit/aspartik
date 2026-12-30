@@ -68,3 +68,4 @@ mcmc = MCMC(
 
 if __name__ == "__main__":
     run_from_cmdline(mcmc)
+    print(tree.to_binary().to_newick())
