@@ -5,7 +5,7 @@ use pyo3::prelude::*;
 use crate::{
 	Transitions,
 	calculator::StateCalculator,
-	parameters::{MutableTree, Parameter, PyDatedTree, PyReal},
+	parameters::{PyReal, Tree},
 	substitution::Substitution,
 };
 use util::atomic::{MonotonicBool, MonotonicF64};
@@ -15,9 +15,9 @@ pub struct StateLikelihood {
 	pub calculator: Mutex<StateCalculator>,
 
 	substitution: Mutex<Substitution>,
-	clock_rate: Py<PyReal>,
+	clock_rate: Option<Py<PyReal>>,
 	transitions: Mutex<Transitions>,
-	tree: Py<PyDatedTree>,
+	tree: Tree,
 
 	cache: MonotonicF64,
 	last: MonotonicF64,
@@ -38,8 +38,9 @@ impl StateLikelihood {
 	fn new(
 		size: usize,
 		values: Vec<u8>,
-		tree: Py<PyDatedTree>,
-		clock_rate: Py<PyReal>,
+		py: Python<'_>,
+		tree: Py<PyAny>,
+		clock_rate: Option<Py<PyReal>>,
 		substitution: Substitution,
 		scale_ln: u32,
 	) -> Result<Self> {
@@ -63,8 +64,9 @@ impl StateLikelihood {
 
 		let calculator = StateCalculator::new(size, values, scale_ln);
 
-		let transitions =
-			Transitions::new(size, tree.get().num_nodes() as usize);
+		let tree = Tree::new(py, tree)?;
+		tree.ensure_clock(&clock_rate)?;
+		let transitions = Transitions::new(size, tree.num_nodes());
 
 		let out = Self {
 			calculator: Mutex::new(calculator),
@@ -78,7 +80,7 @@ impl StateLikelihood {
 			last: f64::NAN.into(),
 			launched_update: false.into(),
 		};
-		out.tree.get().write().mark_all_edges_updated();
+		out.tree.mark_all_edges_updated();
 		out.update()?;
 		out.likelihood()?;
 		// likelihood sets `last` and accept updates the cache, so
@@ -88,19 +90,18 @@ impl StateLikelihood {
 	}
 
 	pub fn likelihood(&self) -> Result<f64> {
-		let tree = self.tree.get().read();
+		let tree = self.tree.read();
 
-		if !tree.is_changed() {
+		if !self.tree.is_changed() {
 			self.last.store(self.cache.load());
 			return Ok(self.cache.load());
 		}
-		let clock_rate = self.clock_rate.get().read().value();
 		let mut substitution = self.substitution.lock();
 
 		self.transitions.lock().update(
-			&tree,
+			&*tree,
 			&mut **substitution,
-			clock_rate,
+			self.clock_rate(),
 		)?;
 
 		drop(substitution);
@@ -115,15 +116,11 @@ impl StateLikelihood {
 	}
 
 	pub(crate) fn update(&self) -> Result<()> {
-		let mut tree = self.tree.get().write();
+		let clock_update = self.clock_changed();
 		let mut substitution = self.substitution.lock();
-
-		if self.clock_rate.get().read().is_changed() {
-			tree.mark_all_edges_updated();
-		}
-
-		if substitution.update()? {
-			tree.mark_all_edges_updated();
+		let substitution_update = substitution.update()?;
+		if clock_update || substitution_update {
+			self.tree.mark_all_edges_updated();
 		}
 
 		Ok(())
@@ -157,6 +154,21 @@ impl StateLikelihood {
 	}
 
 	pub fn num_internals(&self) -> usize {
-		self.tree.get().num_internals() as usize
+		self.tree.num_internals()
+	}
+}
+
+impl StateLikelihood {
+	fn clock_rate(&self) -> f64 {
+		self.clock_rate
+			.as_ref()
+			.map(|clock| clock.get().read().value())
+			.unwrap_or(1.0)
+	}
+
+	fn clock_changed(&self) -> bool {
+		self.clock_rate
+			.as_ref()
+			.is_some_and(|clock| clock.get().is_changed())
 	}
 }

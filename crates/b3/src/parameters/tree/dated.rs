@@ -631,6 +631,16 @@ impl MutableTree for DatedTree {
 impl BifurcatingTree for DatedTree {}
 
 impl ReactiveTree for DatedTree {
+	fn edges_to_update(&self) -> Box<dyn Iterator<Item = u32> + '_> {
+		Box::new(
+			self.edges().filter(|&edge| self.is_edge_updated(edge)),
+		)
+	}
+
+	fn edge_length(&self, edge: u32) -> f64 {
+		self.edge_length(edge)
+	}
+
 	fn partials_lists(
 		&self,
 		internals: &mut Vec<u32>,

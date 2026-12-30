@@ -17,7 +17,7 @@ pub use real::{PyReal, Real};
 pub use real_vector::{PyRealVector, RealVector};
 pub use referents::{MRCA, Root};
 pub use tree::{
-	DatedTree, MutableTree, PyDatedTree, PyUndatedTree, UndatedTree,
+	DatedTree, MutableTree, PyDatedTree, PyUndatedTree, Tree, UndatedTree,
 };
 
 pub trait Parameter {

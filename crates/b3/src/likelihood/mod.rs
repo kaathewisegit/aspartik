@@ -18,7 +18,11 @@ pub use hetero::HeteroLikelihood;
 pub use state::StateLikelihood;
 
 /// A tree which tracks which nodes have to be recalculated
-pub trait ReactiveTree {
+pub trait ReactiveTree: Sync {
+	fn edges_to_update(&self) -> Box<dyn Iterator<Item = u32> + '_>;
+
+	fn edge_length(&self, edge: u32) -> f64;
+
 	/// Nodes whose children or child edges have changed
 	fn partials_lists(
 		&self,

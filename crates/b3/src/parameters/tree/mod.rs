@@ -1,5 +1,6 @@
 use anyhow::{Result, bail};
 use bitmap::Bitmap;
+use parking_lot::{MappedRwLockReadGuard, RwLockReadGuard};
 use pyo3::{exceptions::PyValueError, prelude::*, pyclass, pymethods};
 use rand::RngExt;
 use rng::Rng;
@@ -14,6 +15,8 @@ pub mod undated;
 
 pub use dated::{DatedTree, PyDatedTree};
 pub use undated::{PyUndatedTree, UndatedTree};
+
+use crate::{likelihood::ReactiveTree, parameters::PyReal};
 
 macro_rules! make_iterator {
 	($name: ident, $t: tt) => {
@@ -358,5 +361,91 @@ impl NodesIter {
 		self.current.add(1);
 
 		out.into_pyobject(py, self.num_leaves).map(Some)
+	}
+}
+
+pub enum Tree {
+	Dated(Py<PyDatedTree>),
+	Undated(Py<PyUndatedTree>),
+}
+
+impl Tree {
+	pub fn new(py: Python<'_>, tree: Py<PyAny>) -> PyResult<Self> {
+		if let Ok(tree) = tree.bind(py).cast::<PyDatedTree>() {
+			return Ok(Self::Dated(tree.clone().unbind()));
+		}
+
+		if let Ok(tree) = tree.bind(py).cast::<PyUndatedTree>() {
+			return Ok(Self::Undated(tree.clone().unbind()));
+		}
+
+		py_bail!(
+			PyValueError,
+			"expected `DatedTree` or `UndatedTree`, got {}",
+			tree,
+		);
+	}
+
+	pub fn ensure_clock(&self, clock: &Option<Py<PyReal>>) -> Result<()> {
+		let dated = matches!(self, Self::Dated(_));
+		let has_clock = clock.is_some();
+		if dated && !has_clock {
+			bail!("a dated tree requires a clock rate");
+		}
+		if !dated && has_clock {
+			bail!("an undated tree cannot have a clock rate");
+		}
+		Ok(())
+	}
+
+	pub fn num_nodes(&self) -> usize {
+		match self {
+			Self::Dated(tree) => tree.get().num_nodes() as usize,
+			Self::Undated(tree) => tree.get().num_nodes() as usize,
+		}
+	}
+
+	pub fn num_internals(&self) -> usize {
+		match self {
+			Self::Dated(tree) => {
+				tree.get().num_internals() as usize
+			}
+			Self::Undated(tree) => {
+				tree.get().num_internals() as usize
+			}
+		}
+	}
+
+	pub fn is_changed(&self) -> bool {
+		match self {
+			Self::Dated(tree) => tree.get().is_changed(),
+			Self::Undated(tree) => tree.get().is_changed(),
+		}
+	}
+
+	pub fn mark_all_edges_updated(&self) {
+		match self {
+			Self::Dated(tree) => {
+				tree.get().write().mark_all_edges_updated()
+			}
+			Self::Undated(tree) => {
+				tree.get().write().mark_all_edges_updated()
+			}
+		}
+	}
+
+	pub fn read(&self) -> MappedRwLockReadGuard<'_, dyn ReactiveTree> {
+		match self {
+			Self::Dated(tree) => {
+				RwLockReadGuard::map(tree.get().read(), |m| {
+					m as &dyn ReactiveTree
+				})
+			}
+			Self::Undated(tree) => {
+				RwLockReadGuard::map(tree.get().read(), |m| {
+					m as &dyn ReactiveTree
+				})
+			}
+		}
 	}
 }

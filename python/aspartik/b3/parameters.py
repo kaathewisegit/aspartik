@@ -8,6 +8,7 @@ from .._aspartik_rust_impl._b3_rust_impl import (
     Real as Real,
     RealVector as RealVector,
     Root as Root,
+    UndatedTree as UndatedTree,
 )
 from ..data.tree import Internal as Internal, Leaf as Leaf
 

@@ -1,7 +1,7 @@
 use anyhow::Result;
 use computare_linalg::MatrixRef;
 
-use crate::{parameters::DatedTree, substitution::SubstitutionModel};
+use crate::{likelihood::ReactiveTree, substitution::SubstitutionModel};
 use sk::SkSliceBuf;
 
 pub struct Transitions {
@@ -24,7 +24,7 @@ impl Transitions {
 
 	pub fn update(
 		&mut self,
-		tree: &DatedTree,
+		tree: &dyn ReactiveTree,
 		substitution: &mut dyn SubstitutionModel,
 		clock_rate: f64,
 	) -> Result<()> {

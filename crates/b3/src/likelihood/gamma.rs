@@ -8,7 +8,7 @@ use super::{deduplicate, log_sum_exp};
 use crate::{
 	Transitions,
 	calculator::{Calculator, CalculatorConfig},
-	parameters::{MutableTree, Parameter, PyDatedTree, PyReal, Real},
+	parameters::{Parameter, PyReal, Real, Tree},
 	substitution::Substitution,
 };
 use data::PyMsa;
@@ -20,11 +20,11 @@ pub struct GammaLikelihood {
 	calculators: Mutex<Vec<Box<dyn Calculator<f64> + Send + Sync>>>,
 	weights: Vec<u32>,
 
+	clock_rate: Option<Py<PyReal>>,
 	substitution: Mutex<Substitution>,
-	clock_rate: Py<PyReal>,
 	alpha: Py<PyReal>,
 	transitions: Mutex<Vec<Transitions>>,
-	tree: Py<PyDatedTree>,
+	tree: Tree,
 
 	categories: Mutex<EpochBuf<f64>>,
 
@@ -37,22 +37,26 @@ pub struct GammaLikelihood {
 
 #[pymethods]
 impl GammaLikelihood {
+	#[allow(clippy::too_many_arguments)]
 	#[new]
 	fn new(
+		py: Python<'_>,
 		msa: Py<PyMsa>,
-		tree: Py<PyDatedTree>,
+		tree: Py<PyAny>,
 		substitution: Substitution,
 		num_categories: usize,
 		alpha: Py<PyReal>,
-		clock_rate: Py<PyReal>,
+		clock_rate: Option<Py<PyReal>>,
 		calculator: CalculatorConfig,
 	) -> Result<Self> {
+		let tree = Tree::new(py, tree)?;
+		tree.ensure_clock(&clock_rate)?;
 		let (samples, weights, _) = deduplicate(msa.get());
 
 		let mut calculators = Vec::new();
 		let mut transitions = Vec::new();
 
-		let num_nodes = tree.get().num_nodes() as usize;
+		let num_nodes = tree.num_nodes();
 
 		for _ in 0..num_categories {
 			calculators.push(calculator
@@ -85,7 +89,7 @@ impl GammaLikelihood {
 			last: f64::NAN.into(),
 			launched_update: false.into(),
 		};
-		out.tree.get().write().mark_all_edges_updated();
+		out.tree.mark_all_edges_updated();
 		out.update()?;
 		out.likelihood()?;
 		// likelihood sets `last` and accept updates the cache, so
@@ -95,17 +99,16 @@ impl GammaLikelihood {
 	}
 
 	pub fn likelihood(&self) -> Result<f64> {
-		let tree = self.tree.get().read();
+		let tree = self.tree.read();
 		let alpha = self.alpha.get().read();
 
-		let is_changed = tree.is_changed() || alpha.is_changed();
+		let is_changed = self.tree.is_changed() || alpha.is_changed();
 
 		if !is_changed {
 			self.last.store(self.cache.load());
 			return Ok(self.cache.load());
 		}
 		let mut transitions = self.transitions.lock();
-		let clock_rate = self.clock_rate.get().read().value();
 		let mut substitution = self.substitution.lock();
 
 		let categories = self.categories.lock();
@@ -115,9 +118,9 @@ impl GammaLikelihood {
 			transitions.iter_mut().zip(categories.iter())
 		{
 			transition.update(
-				&tree,
+				&*tree,
 				&mut **substitution,
-				clock_rate * category,
+				self.clock_rate() * category,
 			)?;
 		}
 
@@ -155,21 +158,18 @@ impl GammaLikelihood {
 	}
 
 	pub(crate) fn update(&self) -> Result<()> {
-		let mut tree = self.tree.get().write();
+		let clock_update = self.clock_changed();
 		let mut substitution = self.substitution.lock();
 		let alpha = self.alpha.get().read();
 
-		if self.clock_rate.get().read().is_changed() {
-			tree.mark_all_edges_updated();
-		}
-
-		if substitution.update()? {
-			tree.mark_all_edges_updated();
+		let substitution_update = substitution.update()?;
+		if clock_update || substitution_update {
+			self.tree.mark_all_edges_updated();
 		}
 
 		// recalculate categories if alpha has changed
 		if alpha.is_changed() {
-			tree.mark_all_edges_updated();
+			self.tree.mark_all_edges_updated();
 			update_categories(&alpha, &mut self.categories.lock());
 		}
 
@@ -205,6 +205,21 @@ impl GammaLikelihood {
 		}
 		self.launched_update.store(false);
 		Ok(())
+	}
+}
+
+impl GammaLikelihood {
+	fn clock_rate(&self) -> f64 {
+		self.clock_rate
+			.as_ref()
+			.map(|clock| clock.get().read().value())
+			.unwrap_or(1.0)
+	}
+
+	fn clock_changed(&self) -> bool {
+		self.clock_rate
+			.as_ref()
+			.is_some_and(|clock| clock.get().is_changed())
 	}
 }
 

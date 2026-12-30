@@ -6,7 +6,7 @@ use super::{deduplicate, weighted_sum};
 use crate::{
 	Transitions,
 	calculator::{Calculator, CalculatorConfig},
-	parameters::{MutableTree, Parameter, PyDatedTree, PyReal},
+	parameters::{PyReal, Tree},
 	substitution::Substitution,
 };
 use data::PyMsa;
@@ -18,9 +18,9 @@ pub struct DnaLikelihood {
 	weights: Vec<u32>,
 
 	substitution: Mutex<Substitution>,
-	clock_rate: Py<PyReal>,
+	clock_rate: Option<Py<PyReal>>,
 	transitions: Mutex<Transitions>,
-	tree: Py<PyDatedTree>,
+	tree: Tree,
 
 	cache: MonotonicF64,
 	last: MonotonicF64,
@@ -31,17 +31,19 @@ pub struct DnaLikelihood {
 impl DnaLikelihood {
 	#[new]
 	fn new(
+		py: Python<'_>,
 		msa: Py<PyMsa>,
-		tree: Py<PyDatedTree>,
+		tree: Py<PyAny>,
 		substitution: Substitution,
-		clock_rate: Py<PyReal>,
+		clock_rate: Option<Py<PyReal>>,
 		calculator: CalculatorConfig,
 	) -> Result<Self> {
+		let tree = Tree::new(py, tree)?;
+		tree.ensure_clock(&clock_rate)?;
 		let (samples, weights, _) = deduplicate(msa.get());
 		let calculator = calculator.make4(samples, weights.len())?;
 
-		let transitions =
-			Transitions::new(4, tree.get().num_nodes() as usize);
+		let transitions = Transitions::new(4, tree.num_nodes());
 
 		let out = Self {
 			calculator: Mutex::new(calculator),
@@ -56,7 +58,7 @@ impl DnaLikelihood {
 			last: f64::NAN.into(),
 			launched_update: false.into(),
 		};
-		out.tree.get().write().mark_all_edges_updated();
+		out.tree.mark_all_edges_updated();
 		out.update()?;
 		out.likelihood()?;
 		// likelihood sets `last` and accept updates the cache, so
@@ -66,19 +68,18 @@ impl DnaLikelihood {
 	}
 
 	pub fn likelihood(&self) -> Result<f64> {
-		let tree = self.tree.get().read();
+		let tree = self.tree.read();
 
-		if !tree.is_changed() {
+		if !self.tree.is_changed() {
 			self.last.store(self.cache.load());
 			return Ok(self.cache.load());
 		}
-		let clock_rate = self.clock_rate.get().read().value();
 		let mut substitution = self.substitution.lock();
 
 		self.transitions.lock().update(
-			&tree,
+			&*tree,
 			&mut **substitution,
-			clock_rate,
+			self.clock_rate(),
 		)?;
 
 		self.launched_update.store(true);
@@ -91,15 +92,11 @@ impl DnaLikelihood {
 	}
 
 	pub(crate) fn update(&self) -> Result<()> {
-		let mut tree = self.tree.get().write();
+		let clock_update = self.clock_changed();
 		let mut substitution = self.substitution.lock();
-
-		if self.clock_rate.get().read().is_changed() {
-			tree.mark_all_edges_updated();
-		}
-
-		if substitution.update()? {
-			tree.mark_all_edges_updated();
+		let substitution_update = substitution.update()?;
+		if clock_update || substitution_update {
+			self.tree.mark_all_edges_updated();
 		}
 
 		Ok(())
@@ -124,5 +121,20 @@ impl DnaLikelihood {
 		}
 		self.launched_update.store(false);
 		Ok(())
+	}
+}
+
+impl DnaLikelihood {
+	fn clock_rate(&self) -> f64 {
+		self.clock_rate
+			.as_ref()
+			.map(|clock| clock.get().read().value())
+			.unwrap_or(1.0)
+	}
+
+	fn clock_changed(&self) -> bool {
+		self.clock_rate
+			.as_ref()
+			.is_some_and(|clock| clock.get().is_changed())
 	}
 }
