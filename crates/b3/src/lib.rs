@@ -46,7 +46,7 @@ pub mod pymodule {
 		callback::{OperatorStats, TraceWriter},
 		mcmc::Mcmc,
 		operators::{
-			ClassvecFlip, FixedHeightSPR, Proposal, ScaleEdge,
+			ClassvecFlip, FixedHeightSPR, NNI, Proposal, ScaleEdge,
 			SubtreeLeap,
 		},
 		priors::{

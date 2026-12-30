@@ -1,4 +1,5 @@
 from ..._aspartik_rust_impl._b3_rust_impl import (
+    NNI as NNI,
     ClassvecFlip as ClassvecFlip,
     FixedHeightSPR as FixedHeightSPR,
     ScaleEdge as ScaleEdge,

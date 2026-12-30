@@ -1,7 +1,7 @@
 from aspartik.b3 import MCMC, Calculator
 from aspartik.b3.callbacks import PrintLogger, TraceWriter
 from aspartik.b3.likelihoods import HeteroLikelihood
-from aspartik.b3.operators import DeltaExchange, ScaleEdge, ScaleReal
+from aspartik.b3.operators import NNI, DeltaExchange, ScaleEdge, ScaleReal
 from aspartik.b3.optimizers import LinearOptimizer
 from aspartik.b3.parameters import Real, RealVector, UndatedTree
 from aspartik.b3.priors import SymmetricDirichlet
@@ -38,6 +38,7 @@ likelihood = HeteroLikelihood(
 
 operators = [
     ScaleEdge(tree, rng, weight=22),
+    NNI(tree, rng, weight=11),
     *(ScaleReal(clock_rate, rng, weight=3) for clock_rate in clock_rates[1:]),
     *(DeltaExchange(rate, rng, weight=1) for rate in rates),
     *(DeltaExchange(freqs, rng, weight=3) for freqs in frequencies),

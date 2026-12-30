@@ -116,6 +116,16 @@ class ScaleEdge(Operator, TunableOperator):
     def set_tuning(self, parameter: float) -> None: ...
     def get_tuning(self) -> float: ...
 
+@dataclass(slots=True)
+class NNI(Operator):
+    tree: UndatedTree
+    rng: RNG
+    weight: float = 1
+
+    # Operator
+    def parameters(self) -> list[Parameter]: ...
+    def propose(self) -> Proposal: ...
+
 @dataclass
 class Bound(Prior):
     param: Real | RealVector
