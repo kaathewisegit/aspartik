@@ -2,12 +2,9 @@ use anyhow::{Result, ensure};
 use picoarrow::array::{Array, ArrayUtf8, Nullable};
 use rand::{Rng, seq::SliceRandom};
 
-use std::{
-	cmp::{Reverse, max, min},
-	collections::BinaryHeap,
-};
+use std::{cmp::Reverse, collections::BinaryHeap};
 
-use super::{Internal, Leaf, Node, RootedTree, TOMBSTONE};
+use super::{BifurcatingTree, Internal, Leaf, Node, RootedTree, TOMBSTONE};
 use crate::TaxonSet;
 use computare_buffer::Buffer;
 
@@ -302,74 +299,6 @@ impl BinaryTree {
 			.find(|leaf| self.taxa.get(leaf.usize()) == name)
 	}
 
-	pub fn ola(&self) -> Vec<i32> {
-		let num_nodes = self.num_nodes();
-		let num_leaves = self.num_leaves();
-
-		let mut labels = Vec::from_iter(0..num_leaves as i32);
-		labels.resize(num_nodes as usize, 0);
-
-		let mut clade_founder = vec![0; num_nodes as usize];
-
-		for node in self.postorder() {
-			if let Some(leaf) = self.as_leaf(node) {
-				clade_founder[leaf.usize()] = leaf.0
-			} else if let Some(internal) = self.as_internal(node) {
-				let [left, right] = self.children_of(internal);
-				clade_founder[internal.usize()] = min(
-					clade_founder[left.usize()],
-					clade_founder[right.usize()],
-				);
-			} else {
-				unreachable!()
-			}
-		}
-
-		let mut clade_splitter = vec![0; num_nodes as usize];
-		let mut splitter_to_node = vec![0; num_leaves as usize];
-		for node in self.preorder() {
-			let Some(internal) = self.as_internal(node) else {
-				continue;
-			};
-
-			let [left, right] = self.children_of(internal);
-
-			let splitter = max(
-				clade_founder[left.usize()],
-				clade_founder[right.usize()],
-			);
-			clade_splitter[node.usize()] = splitter;
-			labels[node.usize()] = -(splitter as i32);
-			splitter_to_node[splitter as usize] = node.0;
-		}
-
-		let mut ola = Vec::new();
-		let mut forward_to = Vec::from_iter(0..num_nodes);
-
-		for label in (1..num_leaves).rev() {
-			let splitter_node =
-				Internal(splitter_to_node[label as usize]);
-			let [left, right] = self.children_of(splitter_node);
-
-			let sibling = if clade_founder[left.usize()] == label {
-				right
-			} else {
-				left
-			};
-
-			let mut curr = sibling;
-			while forward_to[curr.usize()] != curr.0 {
-				curr = Node(forward_to[curr.usize()]);
-			}
-
-			ola.push(labels[curr.usize()]);
-			forward_to[splitter_node.usize()] = curr.0;
-		}
-		ola.reverse();
-
-		ola
-	}
-
 	/// Returns `true` if the children have the same names and ids
 	pub fn identical_children(&self, other: &BinaryTree) -> bool {
 		self.taxa == other.taxa
@@ -416,3 +345,5 @@ impl RootedTree for BinaryTree {
 		self.edge_length(node)
 	}
 }
+
+impl BifurcatingTree for BinaryTree {}
