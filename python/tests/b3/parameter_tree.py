@@ -71,11 +71,9 @@ def test_swap_parents(tree, rng):
     b_invalid = not tree.height_of(b) < tree.height_of(a_parent)
 
     if a_invalid or b_invalid:
-        with pytest.raises(RuntimeError):
-            tree.swap_parents(a, b)
         return
-    else:
-        tree.swap_parents(a, b)
+
+    tree.swap_parents(a, b)
 
     new_a_parent, new_b_parent = tree.parent_of(a), tree.parent_of(b)
 

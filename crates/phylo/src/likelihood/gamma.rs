@@ -9,7 +9,7 @@ use crate::{
 	Transitions,
 	calculator::{Calculator, CalculatorConfig},
 	clock::PyClock,
-	parameters::{Parameter, PyDatedTree, PyReal, Real},
+	parameters::{MutableTree, Parameter, PyDatedTree, PyReal, Real},
 	substitution::Substitution,
 };
 use data::PyMsa;

@@ -6,7 +6,7 @@ use rand::seq::IndexedRandom;
 
 use super::Proposal;
 use data::tree::{Internal, Node};
-use phylo::parameters::{DatedTree, PyDatedTree, PyParameter};
+use phylo::parameters::{DatedTree, MutableTree, PyDatedTree, PyParameter};
 use rng::PyRng;
 use util::{atomic::MonotonicF64, py_call_method};
 

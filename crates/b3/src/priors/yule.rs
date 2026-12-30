@@ -2,7 +2,7 @@ use anyhow::Result;
 use pyo3::prelude::*;
 
 use data::tree::RootedTree;
-use phylo::parameters::{PyDatedTree, PyReal};
+use phylo::parameters::{MutableTree, PyDatedTree, PyReal};
 
 /// Uncalibrated Yule birth-rate model
 #[derive(Debug)]

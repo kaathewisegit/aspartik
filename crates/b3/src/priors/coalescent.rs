@@ -5,7 +5,7 @@ use parking_lot::Mutex;
 use pyo3::prelude::*;
 
 use data::tree::Node;
-use phylo::parameters::{DatedTree, PyDatedTree, PyReal};
+use phylo::parameters::{DatedTree, MutableTree, PyDatedTree, PyReal};
 
 #[derive(Debug)]
 pub struct Intervals {

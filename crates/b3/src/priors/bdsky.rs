@@ -3,7 +3,9 @@ use data::tree::RootedTree;
 use parking_lot::Mutex;
 use pyo3::prelude::*;
 
-use phylo::parameters::{DatedTree, PyDatedTree, PyReal, PyRealVector};
+use phylo::parameters::{
+	DatedTree, MutableTree, PyDatedTree, PyReal, PyRealVector,
+};
 
 #[derive(Debug)]
 struct Scratch {

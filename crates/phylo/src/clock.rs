@@ -2,7 +2,9 @@ use anyhow::Result;
 use parking_lot::{Mutex, MutexGuard};
 use pyo3::{prelude::*, types::PyType};
 
-use crate::parameters::{DatedTree, Parameter, PyClassVector, PyReal};
+use crate::parameters::{
+	DatedTree, MutableTree, Parameter, PyClassVector, PyReal,
+};
 use util::{
 	atomic::{MonotonicBool, MonotonicF64},
 	py_call_method,

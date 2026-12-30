@@ -4,7 +4,7 @@ use pyo3::prelude::*;
 use rand::seq::IteratorRandom;
 
 use super::Proposal;
-use phylo::parameters::{PyDatedTree, PyParameter};
+use phylo::parameters::{MutableTree, PyDatedTree, PyParameter};
 use rng::PyRng;
 
 /// Fixed height subtree and regraft move.

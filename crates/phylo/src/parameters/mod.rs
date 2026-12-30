@@ -16,7 +16,9 @@ pub use int_vector::{IntVector, PyIntVector};
 pub use real::{PyReal, Real};
 pub use real_vector::{PyRealVector, RealVector};
 pub use referents::{MRCA, Root};
-pub use tree::{DatedTree, PyDatedTree, PyUndatedTree, UndatedTree};
+pub use tree::{
+	DatedTree, MutableTree, PyDatedTree, PyUndatedTree, UndatedTree,
+};
 
 pub trait Parameter {
 	fn is_changed(&self) -> bool;

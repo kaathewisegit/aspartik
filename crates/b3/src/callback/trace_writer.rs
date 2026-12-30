@@ -22,7 +22,8 @@ use crate::{mcmc::Mcmc, priors::PyPrior};
 use phylo::{
 	likelihood::{HeteroLikelihood, StateLikelihood},
 	parameters::{
-		PyClassVector, PyDatedTree, PyIntVector, PyReal, PyRealVector,
+		MutableTree, PyClassVector, PyDatedTree, PyIntVector, PyReal,
+		PyRealVector,
 	},
 };
 use util::seconds_since_unix;

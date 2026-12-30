@@ -6,7 +6,7 @@ use crate::{
 	Transitions,
 	calculator::StateCalculator,
 	clock::PyClock,
-	parameters::{Parameter, PyDatedTree},
+	parameters::{MutableTree, Parameter, PyDatedTree},
 	substitution::Substitution,
 };
 use util::atomic::{MonotonicBool, MonotonicF64};
