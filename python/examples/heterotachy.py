@@ -55,6 +55,7 @@ callbacks = [
                 for i, clock_rate in enumerate(clock_rates)
             },
             **{f"frequencies/{i}": freqs for i, freqs in enumerate(frequencies)},
+            "tree": tree,
             "heterotachy": likelihood,
         },
         path="target/heterotachy.trace",

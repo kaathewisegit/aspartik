@@ -65,7 +65,7 @@ callbacks = [
             "kappa": kappa,
             "clock_rate": clock_rate,
             "frequencies": frequencies,
-            # "tree": tree,
+            "tree": tree,
             "prior/kappa": priors[0],
             "prior/clock_rate": priors[1],
         },

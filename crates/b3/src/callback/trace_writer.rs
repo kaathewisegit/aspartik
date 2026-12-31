@@ -22,7 +22,7 @@ use crate::{
 	likelihood::{HeteroLikelihood, StateLikelihood},
 	parameters::{
 		MutableTree, PyClassVector, PyDatedTree, PyIntVector, PyReal,
-		PyRealVector,
+		PyRealVector, PyUndatedTree,
 	},
 };
 use crate::{mcmc::Mcmc, priors::PyPrior};
@@ -67,6 +67,12 @@ enum LoggedArray {
 		heights: ArrayFixedSizeList<ArrayF64<NonNullable>, NonNullable>,
 		length: ArrayF64<NonNullable>,
 		height: ArrayF64<NonNullable>,
+	},
+	UndatedTree {
+		tree: Py<PyUndatedTree>,
+		parents: ArrayFixedSizeList<ArrayU32<NonNullable>, NonNullable>,
+		lengths: ArrayFixedSizeList<ArrayF64<NonNullable>, NonNullable>,
+		length: ArrayF64<NonNullable>,
 	},
 	Prior {
 		prior: Box<PyPrior>,
@@ -160,6 +166,25 @@ impl Item {
 					)
 				})?;
 			}
+			LoggedArray::UndatedTree {
+				tree,
+				parents,
+				lengths,
+				length,
+			} => {
+				let tree = &*tree.get().read();
+				length.push(tree.total_length());
+				parents.push(|n| {
+					n.extend_from_slice(
+						tree.parents_slice(),
+					)
+				})?;
+				lengths.push(|n| {
+					n.extend_from_slice(
+						tree.lengths_slice(),
+					)
+				})?;
+			}
 			LoggedArray::StateLikelihood { likelihood, array } => {
 				write_state_likelihood(
 					likelihood.get(),
@@ -189,6 +214,16 @@ impl Item {
 				array.memory_size()
 			}
 			LoggedArray::Prior { array, .. } => array.memory_size(),
+			LoggedArray::UndatedTree {
+				parents,
+				lengths,
+				length,
+				..
+			} => {
+				parents.memory_size()
+					+ lengths.memory_size()
+					+ length.memory_size()
+			}
 			LoggedArray::Tree {
 				parents,
 				heights,
@@ -312,6 +347,20 @@ impl TraceWriter {
 					),
 					length: ArrayF64::new(),
 					height: ArrayF64::new(),
+				}
+			} else if let Ok(tree) = val.cast::<PyUndatedTree>() {
+				let num_nodes = tree.get().num_nodes() as i32;
+				LoggedArray::UndatedTree {
+					tree: tree.clone().unbind(),
+					parents: ArrayFixedSizeList::new(
+						ArrayU32::new(),
+						num_nodes,
+					),
+					lengths: ArrayFixedSizeList::new(
+						ArrayF64::new(),
+						num_nodes,
+					),
+					length: ArrayF64::new(),
 				}
 			} else if let Ok(likelihood) =
 				val.cast::<StateLikelihood>()
@@ -480,6 +529,18 @@ impl TraceWriter {
 				LoggedArray::Prior { array, .. } => {
 					batch_arrays.push(array as &dyn Array)
 				}
+				LoggedArray::UndatedTree {
+					parents,
+					lengths,
+					length,
+					..
+				} => {
+					batch_arrays
+						.push(parents as &dyn Array);
+					batch_arrays
+						.push(lengths as &dyn Array);
+					batch_arrays.push(length as &dyn Array);
+				}
 				LoggedArray::Tree {
 					parents,
 					heights,
@@ -528,6 +589,16 @@ impl TraceWriter {
 				LoggedArray::Prior { array, .. } => {
 					array.clear();
 				}
+				LoggedArray::UndatedTree {
+					parents,
+					lengths,
+					length,
+					..
+				} => {
+					parents.clear();
+					lengths.clear();
+					length.clear();
+				}
 				LoggedArray::Tree {
 					parents,
 					heights,
@@ -574,6 +645,25 @@ fn items_to_fields(items: &[Item], fields: &mut Vec<Field>) {
 			}
 			LoggedArray::Prior { array, .. } => {
 				fields.push(array.make_field(&item.name))
+			}
+			LoggedArray::UndatedTree {
+				parents,
+				lengths,
+				length,
+				..
+			} => {
+				fields.push(parents.make_field(&format!(
+					"{}:parents",
+					item.name
+				)));
+				fields.push(lengths.make_field(&format!(
+					"{}:lengths",
+					item.name
+				)));
+				fields.push(length.make_field(&format!(
+					"{}:length",
+					item.name
+				)));
 			}
 			LoggedArray::Tree {
 				parents,
