@@ -31,8 +31,8 @@ pub mod pymodule {
 	use crate::{
 		calculator::CalculatorConfig,
 		likelihood::{
-			CompoundLikelihood, DnaLikelihood, GammaLikelihood,
-			HeteroLikelihood, StateLikelihood,
+			ClockLikelihood, CompoundLikelihood, DnaLikelihood,
+			GammaLikelihood, HeteroLikelihood, StateLikelihood,
 		},
 		parameters::{
 			MRCA, PyClassVector, PyDatedTree, PyIntVector, PyReal,

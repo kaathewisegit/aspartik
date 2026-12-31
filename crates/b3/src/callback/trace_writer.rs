@@ -19,7 +19,7 @@ use std::{
 };
 
 use crate::{
-	likelihood::{HeteroLikelihood, StateLikelihood},
+	likelihood::{ClockLikelihood, HeteroLikelihood, StateLikelihood},
 	parameters::{
 		MutableTree, PyClassVector, PyDatedTree, PyIntVector, PyReal,
 		PyRealVector, PyUndatedTree,
@@ -77,6 +77,11 @@ enum LoggedArray {
 	Prior {
 		prior: Box<PyPrior>,
 		array: ArrayF64<NonNullable>,
+	},
+	ClockLikelihood {
+		likelihood: Py<ClockLikelihood>,
+		spread: ArrayF64<NonNullable>,
+		height: ArrayF64<NonNullable>,
 	},
 	StateLikelihood {
 		likelihood: Py<StateLikelihood>,
@@ -144,6 +149,15 @@ impl Item {
 			LoggedArray::Prior { prior, array } => {
 				let value = prior.probability()?;
 				array.push(value);
+			}
+			LoggedArray::ClockLikelihood {
+				likelihood,
+				spread,
+				height,
+			} => {
+				let likelihood = likelihood.get();
+				spread.push(likelihood.root_spread());
+				height.push(likelihood.root_height());
 			}
 			LoggedArray::Tree {
 				tree,
@@ -214,6 +228,9 @@ impl Item {
 				array.memory_size()
 			}
 			LoggedArray::Prior { array, .. } => array.memory_size(),
+			LoggedArray::ClockLikelihood {
+				spread, height, ..
+			} => spread.memory_size() + height.memory_size(),
 			LoggedArray::UndatedTree {
 				parents,
 				lengths,
@@ -404,6 +421,14 @@ impl TraceWriter {
 					prior: Box::new(prior),
 					array: ArrayF64::new(),
 				}
+			} else if let Ok(likelihood) =
+				val.cast::<ClockLikelihood>()
+			{
+				LoggedArray::ClockLikelihood {
+					likelihood: likelihood.clone().unbind(),
+					spread: ArrayF64::new(),
+					height: ArrayF64::new(),
+				}
 			} else {
 				bail!(
 					"`TraceWriter` doesn't support type {}",
@@ -529,6 +554,14 @@ impl TraceWriter {
 				LoggedArray::Prior { array, .. } => {
 					batch_arrays.push(array as &dyn Array)
 				}
+				LoggedArray::ClockLikelihood {
+					spread,
+					height,
+					..
+				} => {
+					batch_arrays.push(spread as &dyn Array);
+					batch_arrays.push(height as &dyn Array);
+				}
 				LoggedArray::UndatedTree {
 					parents,
 					lengths,
@@ -589,6 +622,14 @@ impl TraceWriter {
 				LoggedArray::Prior { array, .. } => {
 					array.clear();
 				}
+				LoggedArray::ClockLikelihood {
+					spread,
+					height,
+					..
+				} => {
+					spread.clear();
+					height.clear();
+				}
 				LoggedArray::UndatedTree {
 					parents,
 					lengths,
@@ -645,6 +686,18 @@ fn items_to_fields(items: &[Item], fields: &mut Vec<Field>) {
 			}
 			LoggedArray::Prior { array, .. } => {
 				fields.push(array.make_field(&item.name))
+			}
+			LoggedArray::ClockLikelihood {
+				spread, height, ..
+			} => {
+				fields.push(spread.make_field(&format!(
+					"{}:spread",
+					item.name
+				)));
+				fields.push(height.make_field(&format!(
+					"{}:height",
+					item.name
+				)));
 			}
 			LoggedArray::UndatedTree {
 				parents,

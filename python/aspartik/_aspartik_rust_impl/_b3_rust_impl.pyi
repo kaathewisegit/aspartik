@@ -15,7 +15,8 @@ from ..distributions import Continuous, Sample
 from ..rng import RNG
 
 type Likelihood = (
-    DNALikelihood
+    ClockLikelihood
+    | DNALikelihood
     | GammaLikelihood
     | CompoundLikelihood
     | HeteroLikelihood
@@ -261,7 +262,10 @@ class Yule(Prior):
 class TraceWriter(Callback):
     def __init__(
         self,
-        items: Mapping[str, Parameter | Prior | StateLikelihood | HeteroLikelihood],
+        items: Mapping[
+            str,
+            Parameter | Prior | ClockLikelihood | StateLikelihood | HeteroLikelihood,
+        ],
         path: str,
         *,
         overwrite: bool = False,
@@ -403,6 +407,19 @@ class Calculator:
     @classmethod
     def CUDAPartials(cls, device: int = 0, block_size: int = 64) -> Calculator: ...
     def with_scale(self, scale: int) -> Calculator: ...
+
+class ClockLikelihood:
+    def __init__(
+        self,
+        tree: UndatedTree,
+        leaf_heights: list[float],
+        clock_rate: Real,
+        distribution: Continuous,
+    ): ...
+    def likelihood(self) -> float: ...
+    def update(self) -> None: ...
+    def accept(self) -> None: ...
+    def reject(self) -> None: ...
 
 class DNALikelihood:
     def __init__(

@@ -5,12 +5,14 @@ use std::collections::HashMap;
 
 use data::{DnaNucleotide, Msa, seq::Character};
 
+mod clock;
 mod compound;
 mod dna;
 mod gamma;
 mod hetero;
 mod state;
 
+pub use clock::ClockLikelihood;
 pub use compound::CompoundLikelihood;
 pub use dna::DnaLikelihood;
 pub use gamma::GammaLikelihood;
@@ -42,6 +44,7 @@ pub trait ReactiveTree: Sync {
 #[derive(FromPyObject, IntoPyObject)]
 pub enum Likelihood {
 	Dna(Py<DnaLikelihood>),
+	Clock(Py<ClockLikelihood>),
 	Gamma(Py<GammaLikelihood>),
 	Compound(Py<CompoundLikelihood>),
 	Hetero(Py<HeteroLikelihood>),
@@ -52,6 +55,7 @@ impl Likelihood {
 	pub fn update(&self) -> Result<()> {
 		match self {
 			Likelihood::Dna(l) => l.get().update(),
+			Likelihood::Clock(l) => l.get().update(),
 			Likelihood::Gamma(l) => l.get().update(),
 			Likelihood::Compound(l) => l.get().update(),
 			Likelihood::Hetero(l) => l.get().update(),
@@ -62,6 +66,7 @@ impl Likelihood {
 	pub fn likelihood(&self) -> Result<f64> {
 		match self {
 			Likelihood::Dna(l) => l.get().likelihood(),
+			Likelihood::Clock(l) => l.get().likelihood(),
 			Likelihood::Gamma(l) => l.get().likelihood(),
 			Likelihood::Compound(l) => l.get().likelihood(),
 			Likelihood::Hetero(l) => l.get().likelihood(),
@@ -72,6 +77,7 @@ impl Likelihood {
 	pub fn accept(&self) -> Result<()> {
 		match self {
 			Likelihood::Dna(l) => l.get().accept(),
+			Likelihood::Clock(l) => l.get().accept(),
 			Likelihood::Gamma(l) => l.get().accept(),
 			Likelihood::Compound(l) => l.get().accept(),
 			Likelihood::Hetero(l) => l.get().accept(),
@@ -82,6 +88,7 @@ impl Likelihood {
 	pub fn reject(&self) -> Result<()> {
 		match self {
 			Likelihood::Dna(l) => l.get().reject(),
+			Likelihood::Clock(l) => l.get().reject(),
 			Likelihood::Gamma(l) => l.get().reject(),
 			Likelihood::Compound(l) => l.get().reject(),
 			Likelihood::Hetero(l) => l.get().reject(),
@@ -92,6 +99,7 @@ impl Likelihood {
 	pub fn clone_ref(&self, py: Python) -> Self {
 		match self {
 			Self::Dna(l) => Self::Dna(l.clone_ref(py)),
+			Self::Clock(l) => Self::Clock(l.clone_ref(py)),
 			Self::Gamma(l) => Self::Gamma(l.clone_ref(py)),
 			Self::Compound(l) => Self::Compound(l.clone_ref(py)),
 			Self::Hetero(l) => Self::Hetero(l.clone_ref(py)),
