@@ -29,6 +29,7 @@ class Proposal:
     def Abort(cls) -> Proposal: ...
     @classmethod
     def Hastings(cls, ratio: float) -> Proposal: ...
+    def __float__(self) -> float: ...
 
 STATE_PROTOCOL_VERSION: int
 
@@ -118,6 +119,16 @@ class ScaleEdge(Operator, TunableOperator):
 
 @dataclass(slots=True)
 class NNI(Operator):
+    tree: UndatedTree
+    rng: RNG
+    weight: float = 1
+
+    # Operator
+    def parameters(self) -> list[Parameter]: ...
+    def propose(self) -> Proposal: ...
+
+@dataclass(slots=True)
+class SPR(Operator):
     tree: UndatedTree
     rng: RNG
     weight: float = 1

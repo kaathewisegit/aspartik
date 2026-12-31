@@ -296,23 +296,6 @@ impl DatedTree {
 		self.heights.changed_indices()
 	}
 
-	/// Prunes parent of `node` and grafts it as a parent of `other`
-	pub fn spr(&mut self, node: Node, other: Node) -> Result<()> {
-		let parent = self.parent_of(node).unwrap();
-		let grandparent = self.parent_of(*parent).unwrap();
-		let other_parent = self.parent_of(other).unwrap();
-
-		let sibling = self.other_child(parent, node)?;
-
-		self.replace_child(grandparent, *parent, sibling)?;
-
-		self.replace_child(other_parent, other, *parent)?;
-
-		self.replace_child(parent, sibling, other)?;
-
-		Ok(())
-	}
-
 	/// Sets the height of `node`, recording it and it's parent and child
 	/// edges (if it has those).
 	pub fn set_height(&mut self, node: Node, height: f64) {

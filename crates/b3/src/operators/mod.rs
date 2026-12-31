@@ -26,12 +26,14 @@ mod classvec_flip;
 mod fhspr;
 mod nni;
 mod scale_edge;
+mod spr;
 mod subtree_leap;
 
 pub use classvec_flip::ClassvecFlip;
 pub use fhspr::FixedHeightSPR;
 pub use nni::NNI;
 pub use scale_edge::ScaleEdge;
+pub use spr::SPR;
 pub use subtree_leap::SubtreeLeap;
 
 /// A result of the move proposed by an operator
@@ -71,6 +73,10 @@ impl Proposal {
 	#[pyo3(name = "Hastings")]
 	fn py_hastings(_cls: Py<PyType>, ratio: f64) -> Proposal {
 		Proposal(ratio)
+	}
+
+	fn __float__(&self) -> f64 {
+		self.0
 	}
 
 	fn __repr__(&self) -> String {

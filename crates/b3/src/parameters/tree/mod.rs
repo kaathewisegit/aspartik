@@ -78,6 +78,18 @@ pub trait MutableTree: BifurcatingTree {
 
 	fn edge_index(&self, child: Node) -> u32;
 
+	/// Returns `true` if `node` is a descendant of `internal`
+	fn is_descendant(&self, node: Node, internal: Internal) -> bool {
+		let mut current = node;
+		while let Some(parent) = self.parent_of(current) {
+			if parent == internal {
+				return true;
+			}
+			current = Node(parent.0);
+		}
+		false
+	}
+
 	fn edge_nodes(&self, edge: u32) -> (Node, Internal) {
 		let child = Node(edge);
 		let parent = self.parents()[edge as usize];
@@ -87,6 +99,21 @@ pub trait MutableTree: BifurcatingTree {
 
 	fn parents_slice(&self) -> &[u32] {
 		self.parents()
+	}
+
+	/// Prunes parent of `node` and grafts it as a parent of `other`
+	fn spr(&mut self, node: Node, other: Node) -> Result<()> {
+		let parent = self.parent_of(node).unwrap();
+		let grandparent = self.parent_of(*parent).unwrap();
+		let other_parent = self.parent_of(other).unwrap();
+
+		let sibling = self.other_child(parent, node)?;
+
+		self.replace_child(grandparent, *parent, sibling)?;
+		self.replace_child(other_parent, other, *parent)?;
+		self.replace_child(parent, sibling, other)?;
+
+		Ok(())
 	}
 
 	fn load_parents(&mut self, loaded_parents: &[u32]) -> Result<()> {
