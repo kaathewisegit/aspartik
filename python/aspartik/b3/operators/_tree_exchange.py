@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from math import log
 
-from aspartik.b3.parameters import DatedTree, Parameter
+from aspartik.b3.parameters import DatedTree, Parameter, UndatedTree
 from aspartik.data.tree import Internal
 
 from ...rng import RNG
@@ -200,6 +200,47 @@ class BeastWideExchange(Operator):
             return Proposal.Hastings(0.0)
         else:
             return Proposal.Abort()
+
+    def parameters(self) -> list[Parameter]:
+        return [self.tree]
+
+
+@dataclass(slots=True)
+class WideExchange(Operator):
+    tree: UndatedTree
+    rng: RNG
+    weight: float = 1
+
+    def propose(self) -> Proposal:
+        rng = self.rng
+        tree = self.tree
+
+        i, i_parent = tree.random_nonroot_node(rng)
+        j, j_parent = tree.random_nonroot_node(rng)
+        while j == i:
+            j, j_parent = tree.random_nonroot_node(rng)
+
+        # Abort if the nodes have the same parent or if one of them is an
+        # ancestor of the other.
+        if i_parent == j_parent:
+            return Proposal.Abort()
+
+        node = i
+        while node != tree.root:
+            node = tree.parent_of(node)
+            assert node is not None
+            if node == j:
+                return Proposal.Abort()
+
+        node = j
+        while node != tree.root:
+            node = tree.parent_of(node)
+            assert node is not None
+            if node == i:
+                return Proposal.Abort()
+
+        tree.swap_parents(i, j)
+        return Proposal.Hastings(0.0)
 
     def parameters(self) -> list[Parameter]:
         return [self.tree]

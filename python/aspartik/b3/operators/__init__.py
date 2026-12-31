@@ -20,6 +20,7 @@ from ._tree_exchange import (
     Beast2WideExchange as Beast2WideExchange,
     BeastNarrowExchange as BeastNarrowExchange,
     BeastWideExchange as BeastWideExchange,
+    WideExchange as WideExchange,
 )
 from ._tree_scale import TreeScale as TreeScale
 from ._updown import UpDown as UpDown

@@ -664,6 +664,40 @@ impl_pyparameter_common!(PyUndatedTree, UndatedTree, {
 		LeavesIter::new(0, inner.num_leaves())
 	}
 
+	/// Samples a random node from the tree.
+	fn random_node<'py>(
+		&self,
+		py: Python<'py>,
+		rng: &PyRng,
+	) -> Result<Bound<'py, PyAny>> {
+		let node = self.read().random_node(&mut rng.inner());
+		node.into_pyobject(py, self.num_leaves())
+	}
+
+	/// Samples a random non-root node
+	fn random_nonroot_node(
+		&self,
+		py: Python,
+		rng: &PyRng,
+	) -> Result<(Py<PyAny>, Internal)> {
+		let (node, parent) =
+			self.read().random_nonroot_node(&mut rng.inner());
+
+		let node = node.into_pyobject(py, self.num_leaves())?;
+
+		Ok((node.unbind(), parent))
+	}
+
+	/// Samples a random internal node
+	fn random_internal(&self, rng: &PyRng) -> Internal {
+		self.read().random_internal(&mut rng.inner())
+	}
+
+	/// Samples a random non-root internal node
+	fn random_nonroot_internal(&self, rng: &PyRng) -> (Internal, Internal) {
+		self.read().random_nonroot_internal(&mut rng.inner())
+	}
+
 	/// The total length of all tree edges
 	fn total_length(&self) -> f64 {
 		self.read().total_length()
