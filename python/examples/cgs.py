@@ -46,14 +46,13 @@ for leaf, time in zip(tree.leaves(), times):
 tree.set_random_heights(0.001, rng)
 tree.accept()
 
-skyline_heights = [0.0, 0.1, 0.2, 0.5, 1.0, 2.0]
 clock_rate = Real(0.001)
 frequencies = RealVector.repeat(0.25, 4)
 rates = RealVector.repeat(1, 6)
 
 priors = [
     Distribution(clock_rate, Laplace(0, 0.5)),
-    CGSSKyline(tree, 3, 10, skyline_heights),
+    CGSSKyline(tree, 1, 1),
     SymmetricDirichlet(frequencies, 1),
     SymmetricDirichlet(rates, 6),
 ]

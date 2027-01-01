@@ -1,4 +1,4 @@
-from typing import Literal, Sequence, SupportsFloat
+from typing import Literal, SupportsFloat
 
 from ._common import raise_import
 
@@ -23,7 +23,6 @@ def plot_cgs(
     ax: plt.Axes,
     a: SupportsFloat,
     b: SupportsFloat,
-    skyline_heights: Sequence[SupportsFloat],
     tree_parents: pl.Series,
     tree_heights: pl.Series,
     mode: Mode = "traces",
@@ -35,8 +34,6 @@ def plot_cgs(
 
     a = float(a)
     b = float(b)
-    skyline_heights = [float(height) for height in skyline_heights]
-
     num_nodes = tree_parents[0].len()
     num_leaves = (num_nodes + 1) // 2
     tree = DatedTree(TaxonSet.ranged_ints(num_leaves), RNG(4))
@@ -44,10 +41,11 @@ def plot_cgs(
     interval_sizes = []
     for parents, heights in zip(tree_parents, tree_heights):
         tree.load_parts(parents.to_numpy(), heights.to_numpy())
-        prior = CGSSKyline(tree, a, b, skyline_heights)
+        prior = CGSSKyline(tree, a, b)
         interval_sizes.append(prior.intervals())
 
-    boundaries = [[0.0, *skyline_heights[1:]]] * len(interval_sizes)
+    boundaries = [boundaries for boundaries, _ in interval_sizes]
+    interval_sizes = [sizes for _, sizes in interval_sizes]
 
     if mode == "traces":
         for x, y in zip(boundaries, interval_sizes):

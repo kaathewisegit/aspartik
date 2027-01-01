@@ -222,9 +222,8 @@ class CGSSKyline(Prior):
     tree: DatedTree
     a: float
     b: float
-    heights: list[float]
 
-    def intervals(self) -> list[float]: ...
+    def intervals(self) -> tuple[list[float], list[float]]: ...
 
     # Prior
     def probability(self) -> float: ...
