@@ -15,7 +15,7 @@ pub struct StateLikelihood {
 	pub calculator: Mutex<StateCalculator>,
 
 	substitution: Mutex<Substitution>,
-	clock_rate: Option<Py<PyReal>>,
+	clock_rate: Py<PyReal>,
 	transitions: Mutex<Transitions>,
 	tree: Tree,
 
@@ -40,7 +40,7 @@ impl StateLikelihood {
 		values: Vec<u8>,
 		py: Python<'_>,
 		tree: Py<PyAny>,
-		clock_rate: Option<Py<PyReal>>,
+		clock_rate: Py<PyReal>,
 		substitution: Substitution,
 		scale_ln: u32,
 	) -> Result<Self> {
@@ -101,7 +101,7 @@ impl StateLikelihood {
 		self.transitions.lock().update(
 			&*tree,
 			&mut **substitution,
-			self.clock_rate(),
+			self.clock_rate.get().read().value(),
 		)?;
 
 		drop(substitution);
@@ -116,7 +116,7 @@ impl StateLikelihood {
 	}
 
 	pub(crate) fn update(&self) -> Result<()> {
-		let clock_update = self.clock_changed();
+		let clock_update = self.clock_rate.get().is_changed();
 		let mut substitution = self.substitution.lock();
 		let substitution_update = substitution.update()?;
 		if clock_update || substitution_update {
@@ -155,20 +155,5 @@ impl StateLikelihood {
 
 	pub fn num_internals(&self) -> usize {
 		self.tree.num_internals()
-	}
-}
-
-impl StateLikelihood {
-	fn clock_rate(&self) -> f64 {
-		self.clock_rate
-			.as_ref()
-			.map(|clock| clock.get().read().value())
-			.unwrap_or(1.0)
-	}
-
-	fn clock_changed(&self) -> bool {
-		self.clock_rate
-			.as_ref()
-			.is_some_and(|clock| clock.get().is_changed())
 	}
 }

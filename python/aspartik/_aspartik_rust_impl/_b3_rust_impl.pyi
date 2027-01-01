@@ -416,6 +416,7 @@ class ClockLikelihood:
         clock_rate: Real,
         distribution: Continuous,
     ): ...
+    def get_tree(self) -> BinaryTree: ...
     def likelihood(self) -> float: ...
     def update(self) -> None: ...
     def accept(self) -> None: ...
@@ -426,7 +427,7 @@ class DNALikelihood:
         self,
         msa: MSA,
         substitution: Substitution4,
-        clock_rate: Real | None,
+        clock_rate: Real,
         tree: DatedTree | UndatedTree,
         calculator: Calculator,
     ): ...
@@ -442,7 +443,7 @@ class GammaLikelihood:
         substitution: Substitution4,
         num_categories: int,
         alpha: Real,
-        clock_rate: Real | None,
+        clock_rate: Real,
         tree: DatedTree | UndatedTree,
         calculator: Calculator,
     ): ...
@@ -480,7 +481,7 @@ class StateLikelihood:
         size: int,
         values: list[int],
         tree: DatedTree | UndatedTree,
-        clock_rate: Real | None,
+        clock_rate: Real,
         substitution: Substitution4 | GenericSubstitution,
         scale_ln: int = 30,
     ): ...

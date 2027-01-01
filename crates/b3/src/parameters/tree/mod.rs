@@ -413,14 +413,10 @@ impl Tree {
 		);
 	}
 
-	pub fn ensure_clock(&self, clock: &Option<Py<PyReal>>) -> Result<()> {
+	pub fn ensure_clock(&self, clock: &Py<PyReal>) -> Result<()> {
 		let dated = matches!(self, Self::Dated(_));
-		let has_clock = clock.is_some();
-		if dated && !has_clock {
-			bail!("a dated tree requires a clock rate");
-		}
-		if !dated && has_clock {
-			bail!("an undated tree cannot have a clock rate");
+		if !dated && clock.get().read().value() != 1.0 {
+			bail!("an undated tree requires a clock rate of 1");
 		}
 		Ok(())
 	}

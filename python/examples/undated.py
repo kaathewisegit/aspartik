@@ -60,7 +60,7 @@ dna = DNALikelihood(
     msa=msa,
     substitution=HKY(frequencies, kappa),
     tree=tree,
-    clock_rate=None,
+    clock_rate=Real(1.0),
     calculator=Calculator.CPU(),
 )
 clock = ClockLikelihood(tree, leaf_heights, clock_rate, Normal(0, 0.01))
@@ -99,3 +99,5 @@ if __name__ == "__main__":
     run_from_cmdline(mcmc)
     with open("target/undated.newick", "w") as file:
         print(tree.to_binary().to_newick(), file=file)
+    with open("target/dated.newick", "w") as file:
+        print(clock.get_tree().to_newick(), file=file)

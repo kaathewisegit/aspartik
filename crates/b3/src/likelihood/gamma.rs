@@ -20,7 +20,7 @@ pub struct GammaLikelihood {
 	calculators: Mutex<Vec<Box<dyn Calculator<f64> + Send + Sync>>>,
 	weights: Vec<u32>,
 
-	clock_rate: Option<Py<PyReal>>,
+	clock_rate: Py<PyReal>,
 	substitution: Mutex<Substitution>,
 	alpha: Py<PyReal>,
 	transitions: Mutex<Vec<Transitions>>,
@@ -46,7 +46,7 @@ impl GammaLikelihood {
 		substitution: Substitution,
 		num_categories: usize,
 		alpha: Py<PyReal>,
-		clock_rate: Option<Py<PyReal>>,
+		clock_rate: Py<PyReal>,
 		calculator: CalculatorConfig,
 	) -> Result<Self> {
 		let tree = Tree::new(py, tree)?;
@@ -113,6 +113,7 @@ impl GammaLikelihood {
 
 		let categories = self.categories.lock();
 		let num_categories = categories.len();
+		let clock_rate = self.clock_rate.get().read().value();
 
 		for (transition, category) in
 			transitions.iter_mut().zip(categories.iter())
@@ -120,7 +121,7 @@ impl GammaLikelihood {
 			transition.update(
 				&*tree,
 				&mut **substitution,
-				self.clock_rate() * category,
+				clock_rate * category,
 			)?;
 		}
 
@@ -158,7 +159,7 @@ impl GammaLikelihood {
 	}
 
 	pub(crate) fn update(&self) -> Result<()> {
-		let clock_update = self.clock_changed();
+		let clock_update = self.clock_rate.get().is_changed();
 		let mut substitution = self.substitution.lock();
 		let alpha = self.alpha.get().read();
 
@@ -205,21 +206,6 @@ impl GammaLikelihood {
 		}
 		self.launched_update.store(false);
 		Ok(())
-	}
-}
-
-impl GammaLikelihood {
-	fn clock_rate(&self) -> f64 {
-		self.clock_rate
-			.as_ref()
-			.map(|clock| clock.get().read().value())
-			.unwrap_or(1.0)
-	}
-
-	fn clock_changed(&self) -> bool {
-		self.clock_rate
-			.as_ref()
-			.is_some_and(|clock| clock.get().is_changed())
 	}
 }
 

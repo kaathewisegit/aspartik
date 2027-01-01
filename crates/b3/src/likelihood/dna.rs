@@ -18,7 +18,7 @@ pub struct DnaLikelihood {
 	weights: Vec<u32>,
 
 	substitution: Mutex<Substitution>,
-	clock_rate: Option<Py<PyReal>>,
+	clock_rate: Py<PyReal>,
 	transitions: Mutex<Transitions>,
 	tree: Tree,
 
@@ -35,7 +35,7 @@ impl DnaLikelihood {
 		msa: Py<PyMsa>,
 		tree: Py<PyAny>,
 		substitution: Substitution,
-		clock_rate: Option<Py<PyReal>>,
+		clock_rate: Py<PyReal>,
 		calculator: CalculatorConfig,
 	) -> Result<Self> {
 		let tree = Tree::new(py, tree)?;
@@ -79,7 +79,7 @@ impl DnaLikelihood {
 		self.transitions.lock().update(
 			&*tree,
 			&mut **substitution,
-			self.clock_rate(),
+			self.clock_rate.get().read().value(),
 		)?;
 
 		self.launched_update.store(true);
@@ -92,7 +92,7 @@ impl DnaLikelihood {
 	}
 
 	pub(crate) fn update(&self) -> Result<()> {
-		let clock_update = self.clock_changed();
+		let clock_update = self.clock_rate.get().is_changed();
 		let mut substitution = self.substitution.lock();
 		let substitution_update = substitution.update()?;
 		if clock_update || substitution_update {
@@ -121,20 +121,5 @@ impl DnaLikelihood {
 		}
 		self.launched_update.store(false);
 		Ok(())
-	}
-}
-
-impl DnaLikelihood {
-	fn clock_rate(&self) -> f64 {
-		self.clock_rate
-			.as_ref()
-			.map(|clock| clock.get().read().value())
-			.unwrap_or(1.0)
-	}
-
-	fn clock_changed(&self) -> bool {
-		self.clock_rate
-			.as_ref()
-			.is_some_and(|clock| clock.get().is_changed())
 	}
 }
