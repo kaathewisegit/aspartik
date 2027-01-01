@@ -20,6 +20,8 @@ pub struct CgsSkyline {
 	a: f64,
 	#[pyo3(get)]
 	b: f64,
+	#[pyo3(get)]
+	group_size: u32,
 
 	intervals: Mutex<Intervals>,
 }
@@ -27,13 +29,20 @@ pub struct CgsSkyline {
 #[pymethods]
 impl CgsSkyline {
 	#[new]
-	fn new(tree: Py<PyDatedTree>, a: f64, b: f64) -> Result<Self> {
+	#[pyo3(signature = (tree, a, b, group_size=200))]
+	fn new(
+		tree: Py<PyDatedTree>,
+		a: f64,
+		b: f64,
+		group_size: u32,
+	) -> Result<Self> {
 		let intervals = Intervals::new(&tree.get().read());
 
 		Ok(Self {
 			tree,
 			a,
 			b,
+			group_size,
 			intervals,
 		})
 	}
@@ -53,7 +62,7 @@ impl CgsSkyline {
 					* (self.b + exposure).ln();
 			};
 
-		bins(tree, intervals, &mut finish_interval);
+		bins(tree, intervals, self.group_size, &mut finish_interval);
 
 		Ok(out)
 	}
@@ -70,7 +79,7 @@ impl CgsSkyline {
 				/ (self.a + f64::from(count)));
 		};
 
-		bins(tree, intervals, &mut push_size);
+		bins(tree, intervals, self.group_size, &mut push_size);
 
 		(heights, sizes)
 	}
@@ -91,6 +100,7 @@ impl CgsSkyline {
 fn bins(
 	tree: &DatedTree,
 	intervals: &Intervals,
+	group_size: u32,
 	mut finish_interval: impl FnMut(u32, f64, f64),
 ) {
 	let root = tree.root();
@@ -114,7 +124,7 @@ fn bins(
 		}
 		node_count += 1;
 
-		if node_count >= 200 || node == *root {
+		if node_count >= group_size || node == *root {
 			finish_interval(coalescent_count, exposure, height);
 			coalescent_count = 0;
 			exposure = 0.0;
