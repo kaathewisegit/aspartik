@@ -13,6 +13,7 @@ classifiers = [
 	"Intended Audience :: Science/Research",
 ]
 keywords = ["bioinformatics"]
+license-files = ["LICENSE", "docs/attribution/*"]
 
 [project.optional-dependencies]
 cli = ["cliclass~=0.1.0a1"]
@@ -46,7 +47,6 @@ python-source = "python"
 module-name = "aspartik._aspartik_rust_impl"
 manifest-path = "crates/aspartik/Cargo.toml"
 features = ["pyo3/extension-module"]
-include = ["LICENSE"]
 
 [tool.pytest]
 testpaths = ["python/tests"]
