@@ -23,7 +23,7 @@ from aspartik.b3.priors import (
 )
 from aspartik.b3.substitutions import GTR
 from aspartik.b3.utils import run_from_cmdline
-from aspartik.b3.utils.skyline import plot_skyline_birthdeath
+from aspartik.b3.utils.skyline_plot import plot_skyline_birthdeath
 from aspartik.data.msa import MSA
 from aspartik.distributions import Beta, LogNormal, Normal
 from aspartik.rng import RNG
