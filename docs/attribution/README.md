@@ -4,8 +4,7 @@
 
 ### [`strsim`](./strsim-license)
 
-Generic string similarity searches, whose code I copied and instantiated
-instead of reusing the generic functions from the library.
+String similarity searches, whose generic functions I copied and instantiated instead of pulling the entire crate.
 
 
 ## Borrowing
@@ -24,12 +23,6 @@ BEAGLE implementation with some tweaks.
 
 
 ## Dependencies
-
-### [`ahash`](./ahash-license)
-
-Hardware-accelerated (via AES instructions) hash function.  Used by
-Arrow.
-
 
 ### [`anyhow`](./anyhow-license)
 
@@ -51,26 +44,10 @@ minimization, which simplifies failed tests to the smallest values
 `arbitrary`-supporting types can generate which still fail.
 
 
-### [`arrayref`](./arrayref-license)
-
-Macros for taking array references to sub-slices.  Used by `blake3`.
-
-
 ### [`arrayvec`](./arrayvec-license)
 
 `Vec`-like structure backed by an array without spilling.  Used by
 `blake3`.
-
-
-### [`arrow`](./arrow-license)
-
-Rust implementation of Apache Arrow, including a bunch of sub-crates.
-
-
-### [`autocfg`](./autocfg-license)
-
-A build dependency used by `parking_lot`, `num-traits`, and `memoffset`,
-which detects Rust compiler feature support in build scripts.
 
 
 ### [`bitflags`](./bitflags-license)
@@ -91,11 +68,6 @@ Byte casting, which I was using for the old Vulkan calculator.  It's no
 longer used anywhere, but I decided to keep it around in `linalg`.
 
 
-### [`bytes`](./bytes-license)
-
-Bytes container type I use for DNA sequences.
-
-
 ### [`cc`](./cc-license)
 
 C compiler invocation utility for build scripts, used by `blake3`.
@@ -105,11 +77,6 @@ C compiler invocation utility for build scripts, used by `blake3`.
 
 Provides a macro which allows using `if else` with `cfg` directive.
 Used by `libloading`, `parking_lot_core`, `getrandom`, and `divan`.
-
-
-### [`chrono`](./choro-license)
-
-A dependency of `arrow-array` which cannot be disabled.
 
 
 ### [`constant_time_eq`](./constant_time_eq-license)
@@ -133,6 +100,11 @@ APIs for CUDA.
 Used by Arrow as the metadata is defined as a Flatbuffers schema.
 
 
+### [`fearless_simd`](./fearless_simd-license), [`fearless_simd_macros`](./fearless_simd-license)
+
+SIMD abstraction used by the CPU likelihood calculator in `b3`.
+
+
 ### [`fork_union`](./fork_union-license)
 
 Another one of Mr. Vardanian's great libraries, low-latency thread
@@ -143,11 +115,6 @@ parallelising tree likelihood calculations.
 ### [`getrandom`](./getrandom-license)
 
 A crate which fetches random data from the OS, used by `rand_core`.
-
-
-### [`half`](./half-license)
-
-`f16` and `bf16` types, used by Arrow.
 
 
 ### [`hashbrown`](./hashbrown-license)
@@ -168,15 +135,14 @@ conversion attributes on pyclasses.
 Used by `cudarc` to dynamically load CUDA libraries.
 
 
+### [`logos`](./logos-license), [`logos-codegen`](./logos-license), [`logos-derive`](./logos-license)
+
+Lexer generator used for Newick parsing.
+
+
 ### [`lock_api`](./parking_lot-license)
 
-A library for implementing Rust-style `Mutex` using `RawMutex` types.
-Used (and developed) by `parking_lot`
-
-
-### [`num-traits`](./num-traits-license)
-
-Unified numerical interfaces.  Used in `linalg`.
+`parking_lot` transitive dependency.
 
 
 ### [`once_cell`](./once_cell-license)
@@ -191,11 +157,6 @@ non-poisoning `Mutex` for interior mutability in pyclasses.
 
 
 ### [`parking_lot_core`](./parking_lot-license)
-
-
-### [`peg`](./peg-license)
-
-Parser generator I use to parse Newick trees.
 
 
 ### [`pkg-config`](./pkg-config-license)
@@ -240,6 +201,11 @@ module because it's serializable.
 Rust compiler version for build scripts, used by Flatbuffers.
 
 
+### [`rustc-hash`](./rustc-hash-license)
+
+Fast non-cryptographic hash function used for local hash maps, mostly for tree algorithms.
+
+
 ### [`scopeguard`](./scopeguard-license)
 
 Panic-resistant `defer`, used in `lock_api`.
@@ -266,15 +232,9 @@ See `proc-macro2`.
 Library for working with host triples, used by `pyo3-build-config`.
 
 
-### [`unicode-indent`](./unicode-ident-license)
+### [`unicode-ident`](./unicode-ident-license)
 
 Unicode-aware identifiers check, used by `proc-macro2` and `syn`.
-
-
-### [`zerocopy`](./zerocopy-license)
-
-A library for safely casting between bytes and Rust types, used by
-`ppv-lite86`.
 
 
 ### [`zstd`](./zstd-license)
