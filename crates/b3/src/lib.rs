@@ -51,7 +51,7 @@ pub mod pymodule {
 		},
 		priors::{
 			BayesianSkyline, Biceps, BirthDeathSkyline, BoundInt,
-			ConstantPopulation, ExponentialGrowth,
+			CgsSkyline, ConstantPopulation, ExponentialGrowth,
 			MarkovChainDistribution, Monophyly, PyBound,
 			PyDistribution, SymmetricDirichlet, Yule,
 		},

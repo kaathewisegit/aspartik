@@ -6,6 +6,7 @@ use util::atomic::MonotonicF64;
 mod bdsky;
 mod biceps;
 mod bound;
+mod cgs;
 mod coalescent;
 mod dirichlet;
 mod distribution;
@@ -17,6 +18,7 @@ mod yule;
 pub use bdsky::BirthDeathSkyline;
 pub use biceps::Biceps;
 pub use bound::{BoundInt, PyBound};
+pub use cgs::CgsSkyline;
 pub use coalescent::{ConstantPopulation, ExponentialGrowth};
 pub use dirichlet::SymmetricDirichlet;
 pub use distribution::PyDistribution;
@@ -29,6 +31,7 @@ pub use yule::Yule;
 #[derive(Debug, FromPyObject)]
 pub enum Prior {
 	Biceps(Py<Biceps>),
+	CgsSkyline(Py<CgsSkyline>),
 	BirthDeathSkyline(Py<BirthDeathSkyline>),
 	Bound(Py<PyBound>),
 	BoundInt(Py<BoundInt>),
@@ -46,6 +49,7 @@ impl Prior {
 	pub(crate) fn probability(&self) -> Result<f64> {
 		match self {
 			Self::Biceps(prior) => prior.get().probability(),
+			Self::CgsSkyline(prior) => prior.get().probability(),
 			Self::BirthDeathSkyline(prior) => {
 				prior.get().probability()
 			}
@@ -77,6 +81,7 @@ impl Prior {
 	pub(crate) fn is_changed(&self) -> bool {
 		match self {
 			Self::Biceps(prior) => prior.get().is_changed(),
+			Self::CgsSkyline(prior) => prior.get().is_changed(),
 			Self::BirthDeathSkyline(prior) => {
 				prior.get().is_changed()
 			}
@@ -109,6 +114,10 @@ impl Prior {
 				prior.get().accept();
 				Ok(())
 			}
+			Self::CgsSkyline(prior) => {
+				prior.get().accept();
+				Ok(())
+			}
 			Self::ConstantPopulation(prior) => {
 				prior.get().accept();
 				Ok(())
@@ -128,6 +137,10 @@ impl Prior {
 	pub(crate) fn reject(&self) -> Result<()> {
 		match self {
 			Self::Biceps(prior) => {
+				prior.get().reject();
+				Ok(())
+			}
+			Self::CgsSkyline(prior) => {
 				prior.get().reject();
 				Ok(())
 			}

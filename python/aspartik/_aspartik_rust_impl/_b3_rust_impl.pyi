@@ -218,6 +218,19 @@ class BICEPS(Prior):
     def is_changed(self) -> bool: ...
 
 @dataclass
+class CGSSKyline(Prior):
+    tree: DatedTree
+    a: float
+    b: float
+    heights: list[float]
+
+    def intervals(self) -> list[float]: ...
+
+    # Prior
+    def probability(self) -> float: ...
+    def is_changed(self) -> bool: ...
+
+@dataclass
 class BayesianSkyline(Prior):
     tree: DatedTree
     population_sizes: RealVector

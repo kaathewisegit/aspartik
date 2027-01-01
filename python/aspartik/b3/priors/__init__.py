@@ -4,6 +4,7 @@ from ..._aspartik_rust_impl._b3_rust_impl import (
     BirthDeathSkyline as BirthDeathSkyline,
     Bound as Bound,
     BoundInt as BoundInt,
+    CGSSKyline as CGSSKyline,
     ConstantPopulation as ConstantPopulation,
     Distribution as Distribution,
     ExponentialGrowth as ExponentialGrowth,
