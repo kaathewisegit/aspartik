@@ -222,7 +222,7 @@ class CGSSKyline(Prior):
     tree: DatedTree
     a: float
     b: float
-    group_size: int = 200
+    group_size: int = 100
 
     def intervals(self) -> tuple[list[float], list[float]]: ...
 

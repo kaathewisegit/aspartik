@@ -7,6 +7,39 @@ use pyo3::prelude::*;
 use crate::parameters::{DatedTree, MutableTree, PyDatedTree, PyReal};
 use data::tree::Node;
 
+pub fn group_bins(
+	tree: &DatedTree,
+	intervals: &Intervals,
+	group_size: u32,
+	mut finish_interval: impl FnMut(u32, f64, f64),
+) {
+	let root = tree.root();
+	let mut last_height = intervals.state()[0].1;
+	let mut num_lineages = 1.0;
+	let mut coalescent_count = 0u32;
+	let mut exposure = 0.0;
+
+	for &(node, height) in intervals.state().iter().skip(1) {
+		let num_combinations =
+			(num_lineages * (num_lineages - 1.0)) / 2.0;
+		exposure += num_combinations * (height - last_height);
+		last_height = height;
+
+		if tree.is_internal(node) {
+			coalescent_count += 1;
+			num_lineages -= 1.0;
+		} else {
+			num_lineages += 1.0;
+		}
+
+		if coalescent_count >= group_size || node == *root {
+			finish_interval(coalescent_count, exposure, height);
+			coalescent_count = 0;
+			exposure = 0.0;
+		}
+	}
+}
+
 #[derive(Debug)]
 pub struct Intervals {
 	state: Vec<(Node, f64)>,

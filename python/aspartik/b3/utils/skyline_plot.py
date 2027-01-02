@@ -189,6 +189,7 @@ def plot_cgs(
     tree_heights: pl.Series,
     mode: Mode = "traces",
     *,
+    group_size: int = 100,
     num_points: int = 200,
     cred_mass: float = 0.95,
 ) -> None:
@@ -203,7 +204,7 @@ def plot_cgs(
     intervals = []
     for parents, heights in zip(tree_parents, tree_heights):
         tree.load_parts(parents.to_numpy(), heights.to_numpy())
-        prior = CGSSKyline(tree, a, b)
+        prior = CGSSKyline(tree, a, b, group_size=group_size)
         intervals.append(prior.intervals())
 
     boundaries = [boundaries for boundaries, _ in intervals]

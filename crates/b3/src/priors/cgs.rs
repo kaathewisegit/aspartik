@@ -2,10 +2,8 @@ use anyhow::Result;
 use parking_lot::Mutex;
 use pyo3::prelude::*;
 
-use super::coalescent::Intervals;
-use crate::parameters::{DatedTree, PyDatedTree};
-use data::tree::RootedTree;
-
+use super::coalescent::{Intervals, group_bins};
+use crate::parameters::PyDatedTree;
 /// Collapsed Gibbs-sampling coalescent skyline prior
 ///
 /// Population sizes are parameterized through coalescence rates with
@@ -29,7 +27,7 @@ pub struct CgsSkyline {
 #[pymethods]
 impl CgsSkyline {
 	#[new]
-	#[pyo3(signature = (tree, a, b, group_size=200))]
+	#[pyo3(signature = (tree, a, b, group_size=100))]
 	fn new(
 		tree: Py<PyDatedTree>,
 		a: f64,
@@ -62,7 +60,12 @@ impl CgsSkyline {
 					* (self.b + exposure).ln();
 			};
 
-		bins(tree, intervals, self.group_size, &mut finish_interval);
+		group_bins(
+			tree,
+			intervals,
+			self.group_size,
+			&mut finish_interval,
+		);
 
 		Ok(out)
 	}
@@ -79,7 +82,7 @@ impl CgsSkyline {
 				/ (self.a + f64::from(count)));
 		};
 
-		bins(tree, intervals, self.group_size, &mut push_size);
+		group_bins(tree, intervals, self.group_size, &mut push_size);
 
 		(heights, sizes)
 	}
@@ -94,42 +97,6 @@ impl CgsSkyline {
 
 	pub(crate) fn reject(&self) {
 		self.intervals.lock().reject();
-	}
-}
-
-fn bins(
-	tree: &DatedTree,
-	intervals: &Intervals,
-	group_size: u32,
-	mut finish_interval: impl FnMut(u32, f64, f64),
-) {
-	let root = tree.root();
-	let mut last_height = intervals.state()[0].1;
-	let mut num_lineages = 1.0;
-	let mut coalescent_count = 0u32;
-	let mut exposure = 0.0;
-
-	let mut node_count = 0u32;
-	for &(node, height) in intervals.state().iter().skip(1) {
-		let num_combinations =
-			(num_lineages * (num_lineages - 1.0)) / 2.0;
-		exposure += num_combinations * (height - last_height);
-		last_height = height;
-
-		if tree.is_internal(node) {
-			coalescent_count += 1;
-			num_lineages -= 1.0;
-		} else {
-			num_lineages += 1.0;
-		}
-		node_count += 1;
-
-		if node_count >= group_size || node == *root {
-			finish_interval(coalescent_count, exposure, height);
-			coalescent_count = 0;
-			exposure = 0.0;
-			node_count = 0;
-		}
 	}
 }
 
